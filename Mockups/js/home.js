@@ -1,2 +1,2 @@
-import { pageStart, $ } from "./common.js";
-document.addEventListener("DOMContentLoaded", () => { pageStart(); });
+import { pageStart } from "./common.js";
+document.addEventListener("DOMContentLoaded", pageStart);

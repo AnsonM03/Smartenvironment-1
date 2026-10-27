@@ -11,7 +11,7 @@
     <header class="topbar">
         <nav class="navbar navbar-expand-lg" aria-label="Hoofdnavigatie">
             <div class="container-fluid px-3 px-md-5">
-                <a class="brand" href="index.html">🌱 Smart Greenhouse</a>
+                <a class="brand" href="index.html">Smart Greenhouse</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navigation"
                     aria-controls="navigation" aria-expanded="false" aria-label="Open navigatie">
                     <span class="navbar-toggler-icon"></span>
@@ -22,9 +22,10 @@
                         <a class="nav-link" href="alerts.html">Waarschuwingen <span class="badge text-bg-warning" id="nav-alert-count">0</span></a>
                         <a class="nav-link" href="settings.html">Instellingen</a>
                         <a class="nav-link" href="management.html" data-admin-only>Beheer</a>
-                        <select class="role-picker ms-lg-1" id="demo-role" aria-label="Demo-gebruikersrol">
-                            <option value="admin">Mark - Admin</option>
-                            <option value="user">Sanne - Gebruiker</option>
+                        <select class="role-picker ms-lg-1" id="demo-role" aria-label="Demo-gebruikersrol (geen echte authenticatie)">
+                            <option value="owner">Mark — Owner</option>
+                            <option value="admin">Liam — Beheerder</option>
+                            <option value="user">Sanne — Gebruiker</option>
                         </select>
                     </div>
                 </div>
@@ -36,7 +37,9 @@
     </button>
     <main class="container container-main">
         <section class="home" aria-labelledby="page-title">
-            <h1 id="page-title">Smart Greenhouse</h1>
+            <p class="eyebrow">KASMONITORING / PROTOTYPE</p>
+            <h1 id="page-title">Inzicht in het klimaat van de kas</h1>
+            <p class="hint home-intro">Bekijk de meetwaarden per zone, controleer afwijkingen en volg eerdere metingen. Alle waarden in deze versie zijn lokale demo-data.</p>
             <div class="rule"></div>
             <div class="stat-strip" aria-label="Kasoverzicht">
                 <a class="stat" href="sensors.html"><strong id="count-zones">2</strong><span>Actieve zones</span></a>
@@ -47,16 +50,16 @@
             <div class="rule mt-4"></div>
             <div class="row g-4 features">
                 <div class="col-12 col-lg-6">
-                    <a class="feature feature-sensors" href="sensors.html"><span class="feature-icon">▥</span><span><strong>Sensordata inzien</strong><small>Live-overzicht, zonefilter, historische grafieken en sensorstatus.</small></span><span class="arrow">→</span></a>
+                    <a class="feature feature-sensors" href="sensors.html"><span class="feature-icon" aria-hidden="true">01</span><span><strong>Sensordata inzien</strong><small>Live-overzicht, zonefilter, historische grafieken en sensorstatus.</small></span><span class="arrow">→</span></a>
                 </div>
                 <div class="col-12 col-lg-6" data-admin-only>
-                    <a class="feature feature-admin" href="management.html"><span class="feature-icon">♟</span><span><strong>Beheer</strong><small>Gebruikers, rollen en toegang. Alleen voor admins.</small></span><span class="arrow">→</span></a>
+                    <a class="feature feature-admin" href="management.html"><span class="feature-icon" aria-hidden="true">02</span><span><strong>Beheer</strong><small>Gebruikers, rollen en toegang. Alleen voor admins.</small></span><span class="arrow">→</span></a>
                 </div>
                 <div class="col-12 col-lg-6">
-                    <a class="feature feature-settings" href="settings.html"><span class="feature-icon">⚙</span><span><strong>Instellingen</strong><small>Grenswaarden per zone, gewas, kastype en weergave.</small></span><span class="arrow">→</span></a>
+                    <a class="feature feature-settings" href="settings.html"><span class="feature-icon" aria-hidden="true">03</span><span><strong>Instellingen</strong><small>Grenswaarden per zone, gewas, kastype en weergave.</small></span><span class="arrow">→</span></a>
                 </div>
-                <div class="col-12 col-lg-6">
-                    <div class="feature feature-climate" aria-disabled="true"><span class="feature-icon">♨</span><span><strong>Smart Climate</strong><small>Thermostaat besturen – binnenkort beschikbaar.</small></span></div>
+                <div class="col-12">
+                    <aside class="prototype-note" aria-label="Status van dit prototype"><strong>Over deze demo</strong><p>De waarden en meldingen worden lokaal gesimuleerd. Er is nog geen verbinding met echte sensoren, accounts of een backend.</p></aside>
                 </div>
             </div>
         </section>
