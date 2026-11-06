@@ -11,8 +11,6 @@
 </head>
 
 <body data-theme="dark">
-
-    <!-- NAVIGATIE -->
     <header class="topbar">
         <nav class="navbar navbar-expand-lg" aria-label="Hoofdnavigatie">
             <div class="container-fluid px-3 px-md-5">
@@ -56,7 +54,6 @@
                             <option value="admin">Liam — Beheerder</option>
                             <option value="user">Sanne — Gebruiker</option>
                         </select>
-
                     </div>
                 </div>
             </div>
@@ -64,7 +61,6 @@
     </header>
 
     <main class="container container-main page">
-
         <a class="back" href="index.html">← Dashboard</a>
 
         <!-- PAGINATITEL -->
@@ -106,41 +102,69 @@
                 <span class="hint" id="zone-count"></span>
             </div>
 
+            <!-- KAARTEN WORDEN DOOR JAVASCRIPT TOEGEVOEGD -->
             <div id="zone-grid" class="zone-grid"
                 aria-label="Beschikbare zones"></div>
 
             <p id="zones-empty" class="hint mt-3" hidden>
                 Er zijn nog geen zones ingesteld.
             </p>
-
         </section>
 
         <!-- SENSORGEGEVENS VAN GESELECTEERDE ZONE -->
         <section id="zone-data-section"
             aria-labelledby="zone-detail-title" hidden>
 
-            <div class="zone-details-header mb-3">
+            <div class="zone-details-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h2 id="zone-detail-title">
+                        Gegevens van de geselecteerde zone
+                    </h2>
+                    <p class="hint mb-0">
+                        Actuele sensorwaarden, historische metingen
+                        en verbindingen.
+                    </p>
+                </div>
+
                 <button id="back-to-zones" type="button"
-                    class="btn btn-choice mb-3" aria-label="Terug naar de zonekaarten">
-                    ← Terug naar zones
+                    class="btn btn-choice">
+                    ← Terug naar alle zones
                 </button>
-                <h2 id="zone-detail-title">
-                    Gegevens van de geselecteerde zone
-                </h2>
-                <p class="hint mb-0">
-                    Actuele sensorwaarden, historische metingen
-                    en verbindingen.
-                </p>
+            </div>
+
+            <!-- GEMIDDELDE SENSORWAARDEN -->
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-6">
+                    <div class="panel">
+                        <div class="hint">Gem. luchtvochtigheid</div>
+                        <div class="metric-number"
+                            id="avg-humidity">—</div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="panel">
+                        <div class="hint">Gem. luchtdruk</div>
+                        <div class="metric-number"
+                            id="avg-pressure">—</div>
+                    </div>
+                </div>
+
             </div>
 
             <section class="panel map-panel mb-4" aria-labelledby="sensor-map-title">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                     <div>
-                        <h2 id="sensor-map-title">Sensoren in de kas</h2>
+                        <h2 id="sensor-map-title">Sensoren op de plattegrond</h2>
                         <p class="hint mb-0">Selecteer een marker voor de actuele status en meetwaarde.</p>
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <span class="hint" id="map-zone-label"></span>
+                        <div class="map-view-toggle" role="group" aria-label="Weergave van de kas">
+                            <button type="button" id="map-view-isometric" class="map-view-option" aria-pressed="true">Isometrisch</button>
+                            <button type="button" id="map-view-2d" class="map-view-option" aria-pressed="false">2D-plattegrond</button>
+                        </div>
                     </div>
                 </div>
                 <div class="sensor-iso-view" id="sensor-iso-view" role="region" aria-label="Isometrische kas">
@@ -149,8 +173,12 @@
                         <g id="iso-sensor-markers" aria-label="Sensoren in de kas"></g>
                     </svg>
                 </div>
-                <div id="sensor-iso-placeholder" class="sensor-iso-placeholder" role="status" hidden>Geen isometrische kas beschikbaar voor deze zone.</div>
-                <p class="hint map-view-hint" id="map-view-hint">Isometrische conceptweergave (niet op schaal). Sensorposities worden berekend met de opgeslagen X- en Y-coördinaten.</p>
+                <div class="sensor-map" id="sensor-map" role="region" aria-label="Sensorplattegrond">
+                    <img id="sensor-map-image" alt="" hidden>
+                    <div id="sensor-map-placeholder" class="sensor-map-placeholder">Geen plattegrond beschikbaar voor deze zone.</div>
+                    <div id="sensor-markers" class="sensor-markers"></div>
+                </div>
+                <p class="hint map-view-hint" id="map-view-hint">Isometrische conceptweergave. Sensorposities volgen de X- en Y-coördinaten van de 2D-plattegrond. Gebruik de 2D-weergave voor nauwkeurige plaatsing.</p>
                 <div class="sensor-map-legend" aria-label="Legenda sensorstatus">
                     <span><i class="legend-dot legend-good"></i> Optimaal</span>
                     <span><i class="legend-dot legend-warning"></i> Waarschuwing</span>
@@ -159,21 +187,19 @@
                     <span><i class="legend-dot legend-offline"></i> Offline</span>
                 </div>
                 <aside id="sensor-map-detail" class="sensor-map-detail mt-3" aria-live="polite">
-                    <span class="hint">Selecteer een sensor op de kas.</span>
+                    <span class="hint">Selecteer een sensor op de kaart.</span>
                 </aside>
             </section>
 
-            <!-- INTERACTIEVE HISTORISCHE GRAFIEK -->
+            <!-- HISTORISCHE GRAFIEKEN -->
             <div class="panel mb-4">
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-
                     <div>
-                        <h2>Historische metingen</h2>
+                        <h2>Historisch zone-overzicht</h2>
                         <p class="hint mb-0">
-                            Kies een meetwaarde en bekijk de historische
-                            ontwikkeling. Beweeg over een meetpunt of klik
-                            erop voor de exacte datum, tijd en waarde.
+                            Bekijk de drie meetwaarden van één zone.
+                            Beweeg over een punt voor de exacte meting.
                         </p>
                     </div>
 
@@ -188,25 +214,17 @@
                             <option value="Zuid">Zone Zuid</option>
                         </select>
                     </div>
-
                 </div>
 
-                <!--
-                    sensors.js voegt hier zelf de keuzelijst
-                    voor temperatuur, luchtvochtigheid en luchtdruk toe.
-                -->
                 <div class="chart-wrap" aria-live="polite"></div>
 
-                <!-- TOOLTIP BIJ EEN MEETPUNT -->
                 <div class="chart-tooltip" id="chart-tooltip"
                     role="status" aria-hidden="true"></div>
 
-                <!-- DETAILS VAN GESELECTEERD MEETPUNT -->
                 <div class="chart-detail" id="chart-detail"
                     aria-live="polite">
-                    Selecteer een meetpunt om de details te bekijken.
+                    Selecteer een meetpunt.
                 </div>
-
             </div>
 
             <!-- SENSOROVERZICHT -->
@@ -243,7 +261,6 @@
                             class="btn btn-green">
                             Vernieuwen
                         </button>
-
                     </div>
                 </div>
 
@@ -270,18 +287,16 @@
                         </thead>
 
                         <tbody id="sensor-rows"></tbody>
-
                     </table>
                 </div>
 
-                <p id="sensor-empty" class="hint mt-3 mb-0" hidden>
+                <p id="sensor-empty" class="hint mt-3 mb-0"
+                    hidden>
                     Geen sensoren gevonden.
                 </p>
 
             </div>
-
         </section>
-
     </main>
 
     <!-- FOOTER -->
@@ -320,11 +335,11 @@
                                 <input class="form-control" id="sensor-edit-greenhouse" readonly aria-readonly="true">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label" for="sensor-edit-x">Sensorpositie X (%)</label>
+                                <label class="form-label" for="sensor-edit-x">Positie X op plattegrond (%)</label>
                                 <input class="form-control" id="sensor-edit-x" type="number" min="0" max="100" step="any" required>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label" for="sensor-edit-y">Sensorpositie Y (%)</label>
+                                <label class="form-label" for="sensor-edit-y">Positie Y op plattegrond (%)</label>
                                 <input class="form-control" id="sensor-edit-y" type="number" min="0" max="100" step="any" required>
                             </div>
                             <div class="col-md-6"><span class="hint">Type sensor</span><div id="sensor-edit-type" class="fw-semibold"></div></div>
