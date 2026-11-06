@@ -153,6 +153,31 @@
 
             </div>
 
+            <section class="panel map-panel mb-4" aria-labelledby="sensor-map-title">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h2 id="sensor-map-title">Sensoren op de plattegrond</h2>
+                        <p class="hint mb-0">Selecteer een marker voor de actuele status en meetwaarde.</p>
+                    </div>
+                    <span class="hint" id="map-zone-label"></span>
+                </div>
+                <div class="sensor-map" id="sensor-map" role="region" aria-label="Sensorplattegrond">
+                    <img id="sensor-map-image" alt="" hidden>
+                    <div id="sensor-map-placeholder" class="sensor-map-placeholder">Geen plattegrond beschikbaar voor deze zone.</div>
+                    <div id="sensor-markers" class="sensor-markers"></div>
+                </div>
+                <div class="sensor-map-legend" aria-label="Legenda sensorstatus">
+                    <span><i class="legend-dot legend-good"></i> Optimaal</span>
+                    <span><i class="legend-dot legend-warning"></i> Waarschuwing</span>
+                    <span><i class="legend-dot legend-danger"></i> Gevaar</span>
+                    <span><i class="legend-dot legend-stale"></i> Verouderd</span>
+                    <span><i class="legend-dot legend-offline"></i> Offline</span>
+                </div>
+                <aside id="sensor-map-detail" class="sensor-map-detail mt-3" aria-live="polite">
+                    <span class="hint">Selecteer een sensor op de kaart.</span>
+                </aside>
+            </section>
+
             <!-- HISTORISCHE GRAFIEKEN -->
             <div class="panel mb-4">
 

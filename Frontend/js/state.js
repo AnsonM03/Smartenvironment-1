@@ -84,6 +84,14 @@ function readSaved() {
 const initial = readSaved();
 const zones = initial.zones && Object.keys(initial.zones).length ? initial.zones : structuredClone(START_ZONES);
 const demoSensors = Array.isArray(initial.sensors) && initial.sensors.length ? initial.sensors : makeSensors(zones);
+demoSensors.forEach((sensor, index) => {
+  const column = index % 3;
+  const row = Math.floor(index / 3) % 3;
+  sensor.location = sensor.location && Number.isFinite(Number(sensor.location.x)) && Number.isFinite(Number(sensor.location.y))
+    ? { x: Number(sensor.location.x), y: Number(sensor.location.y) }
+    : { x: 18 + column * 30, y: 22 + row * 25 };
+  sensor.displayName ||= "";
+});
 export const store = {
   zones,
   sensors: demoSensors,

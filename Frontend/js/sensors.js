@@ -48,6 +48,9 @@ function fillZoneFilter() {
 // Kas A -> img/zone-kas-a.png
 
 function zoneImagePath(zone) {
+  const savedImage = store.zones[zone]?.mapImage;
+  if (savedImage) return savedImage;
+  if (!["Noord", "Zuid"].includes(zone)) return "";
   const slug = zone
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -56,6 +59,63 @@ function zoneImagePath(zone) {
     .replace(/^-|-$/g, "");
 
   return `img/zone-${slug}.png`;
+}
+
+function renderSensorMap(zone) {
+  const image = $("sensor-map-image");
+  const placeholder = $("sensor-map-placeholder");
+  const markers = $("sensor-markers");
+  const detail = $("sensor-map-detail");
+  if (!image || !markers) return;
+  markers.replaceChildren();
+  detail.innerHTML = '<span class="hint">Selecteer een sensor op de kaart.</span>';
+  $("map-zone-label").textContent = zone === "all" ? "" : `Zone ${zone}`;
+  if (zone === "all") return;
+  image.alt = `Plattegrond van Zone ${zone}`;
+  const imagePath = zoneImagePath(zone);
+  const map = $("sensor-map");
+  map.style.aspectRatio = "694 / 823";
+  image.onerror = () => { image.hidden = true; placeholder.hidden = false; };
+  image.onload = () => {
+    if (image.naturalWidth && image.naturalHeight) {
+      map.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
+    }
+  };
+  if (imagePath) {
+    image.src = imagePath;
+    if (image.complete) image.onload();
+    image.hidden = false;
+    placeholder.hidden = true;
+  } else {
+    image.removeAttribute("src");
+    image.hidden = true;
+    placeholder.hidden = false;
+  }
+  store.sensors.filter(sensor => sensor.zone === zone).forEach(sensor => {
+    const state = sensorState(sensor);
+    const marker = document.createElement("button");
+    marker.type = "button";
+    marker.className = `sensor-marker marker-${state}`;
+    marker.style.left = `${Math.max(3, Math.min(97, Number(sensor.location?.x) || 50))}%`;
+    marker.style.top = `${Math.max(5, Math.min(95, Number(sensor.location?.y) || 50))}%`;
+    marker.setAttribute("aria-label", `${sensor.displayName || sensor.id}, ${STATUS[state][0]}`);
+    marker.title = sensor.displayName || sensor.id;
+    const showDetail = () => {
+      document.querySelectorAll(".sensor-marker").forEach(item => item.classList.remove("selected"));
+      marker.classList.add("selected");
+      const type = TYPES[sensor.type];
+      detail.replaceChildren();
+      const heading = document.createElement("strong");
+      heading.textContent = sensor.displayName || sensor.id;
+      const text = document.createElement("span");
+      text.textContent = `${sensor.id} · ${type.label} · ${sensor.online ? `${fmt(sensor.value, type.decimals)} ${type.unit}` : "Geen actuele data"} · ${STATUS[state][0]} · ${sensor.online ? "Online" : "Offline"} · ${sensor.online ? new Date(sensor.updated).toLocaleString("nl-NL") : "Geen update"}`;
+      detail.append(heading, text);
+    };
+    marker.addEventListener("click", showDetail);
+    marker.addEventListener("mouseenter", showDetail);
+    marker.addEventListener("focus", showDetail);
+    markers.append(marker);
+  });
 }
 
 // ========================================
@@ -94,9 +154,10 @@ function renderZoneCards() {
 
     const image = document.createElement("img");
     image.className = "zone-card-image";
-    image.src = zoneImagePath(zone);
+    const imagePath = zoneImagePath(zone);
     image.alt = `Plattegrond van Zone ${zone}`;
     image.loading = "lazy";
+    image.hidden = !imagePath;
 
     // FALLBACK ALS AFBEELDING ONTBREEKT
 
@@ -104,8 +165,10 @@ function renderZoneCards() {
     missingImage.className = "zone-card-placeholder";
     missingImage.textContent =
       "Nog geen plattegrond beschikbaar";
-    missingImage.hidden = true;
+    missingImage.hidden = Boolean(imagePath);
 
+    if (imagePath) image.src = imagePath;
+    else image.hidden = true;
     image.addEventListener("error", () => {
       image.hidden = true;
       missingImage.hidden = false;
@@ -215,6 +278,7 @@ function render() {
   const status = $("sensor-status-filter").value;
 
   syncZoneDetails();
+  renderSensorMap(zone);
 
   // GEMIDDELDE SENSORWAARDEN
 
