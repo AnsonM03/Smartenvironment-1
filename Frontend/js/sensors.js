@@ -18,6 +18,8 @@ import {
   applySharedUi
 } from "./common.js";
 
+import { updateSensorDetails, canEditSensors } from "./sensor-management.js";
+
 // ========================================
 // ZONEFILTER VULLEN
 // ========================================
@@ -270,10 +272,97 @@ function selectZone(zone, scrollToDetails = false) {
 }
 
 // ========================================
+// US3.3 - ACTIEMENU PER SENSOR (drie puntjes)
+// Het menu staat buiten de scrollbare tabel, zodat het niet wordt afgeknipt.
+// ========================================
+
+let openActionsMenu = null;
+let openActionsTrigger = null;
+
+function closeActionsMenu(restoreFocus = false) {
+  if (!openActionsMenu) return;
+  openActionsMenu.remove();
+  openActionsMenu = null;
+  const trigger = openActionsTrigger;
+  openActionsTrigger = null;
+  if (trigger) {
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.removeAttribute("aria-controls");
+    if (restoreFocus && trigger.isConnected) trigger.focus();
+  }
+}
+
+function toggleSensorActions(trigger, sensorId) {
+  if (openActionsMenu && openActionsTrigger === trigger) {
+    closeActionsMenu(true);
+    return;
+  }
+  closeActionsMenu();
+
+  const menu = document.createElement("div");
+  menu.className = "sensor-actions-popup";
+  menu.id = "sensor-actions-popup";
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", `Acties voor sensor ${sensorId}`);
+
+  const choices = [{ label: "Inzien", editing: false }];
+  if (canEditSensors(store.role)) choices.push({ label: "Wijzigen", editing: true });
+
+  choices.forEach(({ label, editing }) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "sensor-actions-item";
+    item.setAttribute("role", "menuitem");
+    item.textContent = label;
+    item.addEventListener("click", () => {
+      closeActionsMenu();
+      openSensorDetails(sensorId, editing);
+    });
+    menu.append(item);
+  });
+
+  menu.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeActionsMenu(true);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const items = [...menu.querySelectorAll("[role=menuitem]")];
+      const index = items.indexOf(document.activeElement);
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      items[(index + step + items.length) % items.length].focus();
+    } else if (event.key === "Tab") {
+      closeActionsMenu();
+    }
+  });
+
+  document.body.append(menu);
+  // position: fixed, so the .table-responsive scroll container won't clip it.
+  const triggerRect = trigger.getBoundingClientRect();
+  const width = menu.offsetWidth;
+  const height = menu.offsetHeight;
+  const left = Math.max(8, Math.min(triggerRect.right - width, window.innerWidth - width - 8));
+  const below = triggerRect.bottom + 5;
+  const above = triggerRect.top - height - 5;
+  const top = below + height <= window.innerHeight - 8
+    ? below
+    : (above >= 8 ? above : Math.max(8, window.innerHeight - height - 8));
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+
+  openActionsMenu = menu;
+  openActionsTrigger = trigger;
+  trigger.setAttribute("aria-expanded", "true");
+  trigger.setAttribute("aria-controls", menu.id);
+  menu.querySelector("[role=menuitem]").focus();
+}
+
+// ========================================
 // SENSORWAARDEN EN TABEL RENDEREN
 // ========================================
 
 function render() {
+  closeActionsMenu();
   const zone = $("zone-filter").value;
   const status = $("sensor-status-filter").value;
 
@@ -321,7 +410,8 @@ function render() {
 
     row.append(
       td(sensor.id),
-      td(`Zone ${sensor.zone}`),
+      td(store.zones[sensor.zone]?.greenhouse || "Kas onbekend"),
+      td(store.zones[sensor.zone] ? `Zone ${sensor.zone}` : "Zone onbekend"),
       td(store.zones[sensor.zone]?.crop || "Onbekend"),
       td(TYPES[sensor.type].label),
       td(
@@ -362,6 +452,18 @@ function render() {
       td(updated)
     );
 
+    const actions = document.createElement("td");
+    actions.className = "sensor-row-actions";
+    const moreButton = document.createElement("button");
+    moreButton.type = "button";
+    moreButton.className = "sensor-actions-trigger";
+    moreButton.textContent = "⋮";
+    moreButton.setAttribute("aria-label", `Acties voor sensor ${sensor.id}`);
+    moreButton.setAttribute("aria-haspopup", "menu");
+    moreButton.setAttribute("aria-expanded", "false");
+    moreButton.addEventListener("click", () => toggleSensorActions(moreButton, sensor.id));
+    actions.append(moreButton);
+    row.append(actions);
     target.append(row);
   });
 
@@ -399,6 +501,64 @@ function renderAlertDetail() {
     data.append(item);
   });
   panel.hidden = false;
+}
+
+
+// ========================================
+// US3.3 - SENSORLOCATIE EN -GEGEVENS WIJZIGEN
+// ========================================
+
+let editedSensorId = null;
+
+function updateEditZoneChoices(selectedZone) {
+  const select = $("sensor-edit-zone");
+  select.replaceChildren();
+  Object.keys(store.zones).forEach(zone => select.add(new Option(`Zone ${zone}`, zone)));
+  if (store.zones[selectedZone]) select.value = selectedZone;
+  const selected = store.zones[select.value];
+  $("sensor-edit-greenhouse").value = selected?.greenhouse || "Kas onbekend";
+}
+
+function openSensorDetails(sensorId, editing) {
+  const sensor = store.sensors.find(item => item.id === sensorId);
+  if (!sensor) return notify("Sensor niet gevonden.");
+  if (editing && !canEditSensors(store.role)) return notify("Je hebt geen rechten om sensoren te wijzigen.");
+  editedSensorId = sensorId;
+  $("sensor-detail-title").textContent = editing ? `Sensor ${sensor.id} wijzigen` : `Sensor ${sensor.id} inzien`;
+  $("sensor-edit-id").value = sensor.id;
+  $("sensor-edit-name").value = sensor.displayName || "";
+  updateEditZoneChoices(sensor.zone);
+  $("sensor-edit-x").value = Number.isFinite(Number(sensor.location?.x)) ? sensor.location.x : "";
+  $("sensor-edit-y").value = Number.isFinite(Number(sensor.location?.y)) ? sensor.location.y : "";
+  $("sensor-edit-type").textContent = TYPES[sensor.type]?.label || "Onbekend";
+  $("sensor-edit-value").textContent = sensor.online && sensor.value !== null
+    ? `${fmt(sensor.value, TYPES[sensor.type]?.decimals || 0)} ${TYPES[sensor.type]?.unit || ""}`
+    : "Geen actuele meting";
+  $("sensor-detail-error").textContent = "";
+  $("sensor-detail-submit").hidden = !editing;
+  $("sensor-detail-hint").textContent = editing
+    ? "De wijzigingen worden alleen opgeslagen in deze browser (demo)."
+    : "Dit zijn de opgeslagen gegevens van deze sensor.";
+  $("sensor-edit-form").querySelectorAll("input, select").forEach(field => { field.disabled = !editing; });
+  bootstrap.Modal.getOrCreateInstance($("sensor-detail-modal")).show();
+}
+
+function saveSensorDetails(event) {
+  event.preventDefault();
+  const result = updateSensorDetails(store, editedSensorId, {
+    id: $("sensor-edit-id").value,
+    displayName: $("sensor-edit-name").value,
+    zone: $("sensor-edit-zone").value,
+    location: { x: $("sensor-edit-x").value, y: $("sensor-edit-y").value }
+  });
+  if (!result.ok) {
+    $("sensor-detail-error").textContent = result.error;
+    return;
+  }
+  persist();
+  bootstrap.Modal.getOrCreateInstance($("sensor-detail-modal")).hide();
+  render();
+  notify(`Sensor ${result.sensor.id} succesvol gewijzigd (demo).`);
 }
 
 // ========================================
@@ -1049,6 +1209,18 @@ document.addEventListener("DOMContentLoaded", () => {
       drawChart();
     })
   );
+
+  // Sluit het actiesmenu als de gebruiker buiten het menu klikt of scrollt.
+  document.addEventListener("click", event => {
+    if (openActionsMenu && !openActionsMenu.contains(event.target) &&
+        !openActionsTrigger?.contains(event.target)) closeActionsMenu();
+  });
+  document.addEventListener("scroll", () => closeActionsMenu(), true);
+  window.addEventListener("resize", () => closeActionsMenu());
+
+  // Sensor detail- en wijzigformulier
+  $("sensor-edit-zone").addEventListener("change", () => updateEditZoneChoices($("sensor-edit-zone").value));
+  $("sensor-edit-form").addEventListener("submit", saveSensorDetails);
 
   // EERSTE WEERGAVE
 
