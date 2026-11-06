@@ -19,6 +19,8 @@ Een lokale webserver wordt aanbevolen omdat de pagina's JavaScript-modules gebru
 - `settings.html`: thema, meldingsvoorkeuren, demo-verversing, zones toevoegen/hernoemen/verwijderen en grenswaarden per zone.
 - `management.html`: demo-gebruikersbeheer, zoeken, filteren, pagineren en rollen.
 
+De navigatie bevat op iedere pagina een Dashboard-knop en een zonekeuze. Waarschuwingen linken rechtstreeks naar een lokaal sensordetail met de sensorwaarde en grenswaarden bij het waarschuwingstijdstip. Opslagacties tonen toastbevestigingen; deze functies gebruiken uitsluitend browseropslag en doen geen extra requests naar de backend.
+
 ## Wat is gesimuleerd?
 
 Er staan direct 18 demo-sensoren, 4 voorbeeldgebruikers, 4 waarschuwingen (waaronder een afgehandelde melding) en 24 uur aan historische grafiekpunten klaar. Alle sensorwaarden, meetmomenten, historische grafiekpunten, meldingen en gebruikers zijn demo-data. Vernieuwen en de ingestelde automatische verversing berekenen nieuwe voorbeeldwaarden; waarden, grafiekhistorie, zones, gebruikers, voorkeuren en afhandelstatus worden lokaal in de browser bewaard. De rolkeuze is alleen bedoeld om schermen te demonstreren en is **geen authenticatie of beveiligingsmaatregel**. De rolbeperkingen zijn client-side en kunnen door een gebruiker worden omzeild. Gebruik dit prototype daarom niet met echte accounts of gevoelige gegevens.

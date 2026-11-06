@@ -16,7 +16,7 @@ export function createAlerts() {
     const key = `${sensor.id}-${level}`;
     const recent = store.alerts.some(a => a.key === key && Date.now() - new Date(a.created).getTime() < 4 * 60 * 60 * 1000);
     if (!recent) {
-      store.alerts.push({ id: `alert-${Date.now()}-${sensor.id}`, key, sensorId: sensor.id, zone: sensor.zone, level, title: level === "danger" ? `${sensor.type === "temperature" ? "Temperatuur" : sensor.type === "humidity" ? "Luchtvochtigheid" : "Luchtdruk"} buiten grenswaarde` : level === "offline" ? "Sensor niet bereikbaar" : level === "stale" ? "Meting verouderd" : "Waarde buiten streefgebied", description: `Controleer sensor ${sensor.id} in zone ${sensor.zone}. Dit is een gesimuleerde melding.`, created: new Date().toISOString(), state: "open" });
+      store.alerts.push({ id: `alert-${Date.now()}-${sensor.id}`, key, sensorId: sensor.id, zone: sensor.zone, type: sensor.type, value: sensor.value, level, title: level === "danger" ? `${sensor.type === "temperature" ? "Temperatuur" : sensor.type === "humidity" ? "Luchtvochtigheid" : "Luchtdruk"} buiten grenswaarde` : level === "offline" ? "Sensor niet bereikbaar" : level === "stale" ? "Meting verouderd" : "Waarde buiten streefgebied", description: `Controleer sensor ${sensor.id} in zone ${sensor.zone}. Dit is een gesimuleerde melding.`, created: new Date().toISOString(), state: "open" });
       created++;
     }
   });
