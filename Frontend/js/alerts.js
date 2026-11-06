@@ -17,6 +17,9 @@ function render() {
     if (alert.resolved) { const resolved = document.createElement("small"); resolved.className = "hint"; resolved.textContent = `Afgehandeld: ${new Date(alert.resolved).toLocaleString("nl-NL")}`; meta.append(resolved); }
     detail.append(title, description, meta);
     const actions = document.createElement("div"); actions.className = "actions";
+    actions.append(action("Details bekijken", "btn btn-choice small-action", () => {
+      location.href = `sensors.html?zone=${encodeURIComponent(alert.zone)}&alert=${encodeURIComponent(alert.id)}`;
+    }));
     if (alert.state === "open") actions.append(action("In behandeling", "btn btn-choice small-action", () => update(alert, "working")));
     if (alert.state !== "resolved") actions.append(action("Afhandelen", "btn btn-green small-action", () => update(alert, "resolved")));
     else actions.append(action("Heropenen", "btn btn-choice small-action", () => update(alert, "open")));

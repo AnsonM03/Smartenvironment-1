@@ -218,7 +218,7 @@ function render() {
 
   // GEMIDDELDE SENSORWAARDEN
 
-  Object.keys(TYPES).forEach(type => {
+  Object.keys(TYPES).filter(type => type !== "temperature").forEach(type => {
     const values = store.sensors.filter(sensor =>
       sensor.online &&
       sensor.type === type &&
@@ -302,6 +302,39 @@ function render() {
   });
 
   drawChart();
+}
+
+function renderAlertDetail() {
+  const alertId = new URLSearchParams(location.search).get("alert");
+  const panel = $("alert-detail-panel");
+  if (!panel || !alertId) return;
+
+  const alert = store.alerts.find(item => item.id === alertId);
+  const sensor = alert ? store.sensors.find(item => item.id === alert.sensorId) : null;
+  if (!alert || !sensor) return;
+
+  const type = TYPES[alert.type || sensor.type];
+  const value = alert.value ?? sensor.value;
+  const limits = store.zones[alert.zone]?.limits?.[sensor.type];
+  $("alert-detail-title").textContent = alert.title || "Waarschuwingsdetail";
+  $("alert-detail-description").textContent = alert.description || "Details van de geselecteerde waarschuwing.";
+  const data = $("alert-detail-data");
+  data.replaceChildren();
+  [
+    ["Sensor", sensor.id],
+    ["Zone", `Zone ${alert.zone}`],
+    ["Type", type?.label || "Onbekend"],
+    ["Waarde bij waarschuwing", value === null || value === undefined ? "Geen meting" : `${fmt(value, type.decimals)} ${type.unit}`],
+    ["Tijdstip", new Date(alert.created).toLocaleString("nl-NL")],
+    ["Grenswaarden", limits ? `${fmt(limits[0], type.decimals)}–${fmt(limits[3], type.decimals)} ${type.unit}` : "Niet beschikbaar"]
+  ].forEach(([label, text]) => {
+    const item = document.createElement("div");
+    item.className = "alert-detail-item";
+    item.innerHTML = `<span class="hint">${label}</span><strong></strong>`;
+    item.querySelector("strong").textContent = text;
+    data.append(item);
+  });
+  panel.hidden = false;
 }
 
 // ========================================
@@ -904,6 +937,9 @@ document.addEventListener("DOMContentLoaded", () => {
     $("sensor-status-filter").value =
       params.get("status");
   }
+  if (params.has("zone") && Object.hasOwn(store.zones, params.get("zone"))) {
+    selectZone(params.get("zone"));
+  }
 
   // ANDERE ZONE SELECTEREN VIA DROPDOWN
 
@@ -953,6 +989,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // EERSTE WEERGAVE
 
   render();
+  renderAlertDetail();
 
   // AUTOMATISCH VERNIEUWEN
 

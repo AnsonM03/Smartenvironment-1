@@ -125,6 +125,21 @@ svg circle:focus-visible {
 .navbar-toggler { border-color: var(--edge); }
 .navbar-toggler-icon { filter: grayscale(1); }
 
+.dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dashboard-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
 .role-picker {
   max-width: 190px;
   background: var(--field);
@@ -627,6 +642,20 @@ p { max-width: 78ch; }
   margin-top: 2px;
 }
 
+.alert-detail-data {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.alert-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+}
+
 /* WAARSCHUWINGEN */
 
 .warning-card {
@@ -883,6 +912,10 @@ hr {
     margin-top: 6px;
   }
 
+  .alert-detail-data {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .stat-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -924,6 +957,10 @@ hr {
 
 @media (max-width: 575.98px) {
   .zone-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .alert-detail-data {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -27,9 +27,13 @@
 
                 <div class="collapse navbar-collapse" id="navigation">
                     <div class="navbar-nav ms-auto gap-lg-3 align-items-lg-center">
+                        <a class="nav-link dashboard-link" href="index.html" aria-label="Dashboard" title="Dashboard">
+                            <svg class="dashboard-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
+                            </svg>
+                        </a>
 
-                        <a class="nav-link active" aria-current="page"
-                            href="sensors.html">Sensordata</a>
+                        <a class="nav-link" href="sensors.html">Sensordata</a>
 
                         <a class="nav-link" href="alerts.html">
                             Waarschuwingen
@@ -67,6 +71,17 @@
                     Waarden, sensorverbindingen en historische metingen.
                 </p>
             </div>
+
+            <section id="alert-detail-panel" class="panel mb-4" aria-labelledby="alert-detail-title" hidden>
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                    <div>
+                        <h2 id="alert-detail-title">Waarschuwingsdetail</h2>
+                        <p id="alert-detail-description" class="hint mb-2"></p>
+                        <div id="alert-detail-data" class="alert-detail-data"></div>
+                    </div>
+                    <a class="btn btn-choice" href="alerts.html">← Naar waarschuwingen</a>
+                </div>
+            </section>
 
             <span class="demo-tag">DEMO-GEGEVENS</span>
         </div>
@@ -120,15 +135,7 @@
             <!-- GEMIDDELDE SENSORWAARDEN -->
             <div class="row g-3 mb-4">
 
-                <div class="col-md-4">
-                    <div class="panel">
-                        <div class="hint">Gem. temperatuur</div>
-                        <div class="metric-number"
-                            id="avg-temperature">—</div>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
+                <div class="col-md-6">
                     <div class="panel">
                         <div class="hint">Gem. luchtvochtigheid</div>
                         <div class="metric-number"
@@ -136,7 +143,7 @@
                     </div>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-6">
                     <div class="panel">
                         <div class="hint">Gem. luchtdruk</div>
                         <div class="metric-number"
