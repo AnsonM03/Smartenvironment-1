@@ -159,13 +159,26 @@
                         <h2 id="sensor-map-title">Sensoren op de plattegrond</h2>
                         <p class="hint mb-0">Selecteer een marker voor de actuele status en meetwaarde.</p>
                     </div>
-                    <span class="hint" id="map-zone-label"></span>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="hint" id="map-zone-label"></span>
+                        <div class="map-view-toggle" role="group" aria-label="Weergave van de kas">
+                            <button type="button" id="map-view-isometric" class="map-view-option" aria-pressed="true">Isometrisch</button>
+                            <button type="button" id="map-view-2d" class="map-view-option" aria-pressed="false">2D-plattegrond</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="sensor-iso-view" id="sensor-iso-view" role="region" aria-label="Isometrische kas">
+                    <svg id="sensor-iso-svg" viewBox="0 0 1000 760" aria-label="Isometrische kas met aanklikbare sensoren" role="group">
+                        <image id="sensor-iso-image" href="img/glazen-kas-isometrisch.svg" width="1000" height="760" />
+                        <g id="iso-sensor-markers" aria-label="Sensoren in de kas"></g>
+                    </svg>
                 </div>
                 <div class="sensor-map" id="sensor-map" role="region" aria-label="Sensorplattegrond">
                     <img id="sensor-map-image" alt="" hidden>
                     <div id="sensor-map-placeholder" class="sensor-map-placeholder">Geen plattegrond beschikbaar voor deze zone.</div>
                     <div id="sensor-markers" class="sensor-markers"></div>
                 </div>
+                <p class="hint map-view-hint" id="map-view-hint">Isometrische conceptweergave. Sensorposities volgen de X- en Y-coördinaten van de 2D-plattegrond. Gebruik de 2D-weergave voor nauwkeurige plaatsing.</p>
                 <div class="sensor-map-legend" aria-label="Legenda sensorstatus">
                     <span><i class="legend-dot legend-good"></i> Optimaal</span>
                     <span><i class="legend-dot legend-warning"></i> Waarschuwing</span>

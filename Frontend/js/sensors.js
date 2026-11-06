@@ -19,6 +19,7 @@ import {
 } from "./common.js";
 
 import { updateSensorDetails, canEditSensors } from "./sensor-management.js";
+import { getIsometricScene, projectSensorToIsometric } from "./isometric-map.js";
 
 // ========================================
 // ZONEFILTER VULLEN
@@ -63,6 +64,114 @@ function zoneImagePath(zone) {
   return `img/zone-${slug}.png`;
 }
 
+// Experimentele kasillustraties voor Glazen kas en Foliekas.
+// Voor nauwkeurige plaatsing blijven de X/Y-coördinaten van de 2D-plattegrond leidend.
+let preferredMapView = "isometric";
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function sensorMarkerDetails(sensor, element, detail) {
+  document.querySelectorAll(".sensor-marker.selected, .iso-sensor-pin.selected").forEach(node => node.classList.remove("selected"));
+  element.classList.add("selected");
+  const type = TYPES[sensor.type];
+  const status = sensorState(sensor);
+  detail.replaceChildren();
+  const heading = document.createElement("strong");
+  heading.textContent = sensor.displayName || sensor.id;
+  const text = document.createElement("span");
+  text.textContent = `${sensor.id} · ${type.label} · ${sensor.online ? `${fmt(sensor.value, type.decimals)} ${type.unit}` : "Geen actuele data"} · ${STATUS[status][0]} · ${sensor.online ? "Online" : "Offline"} · ${sensor.online ? new Date(sensor.updated).toLocaleString("nl-NL") : "Geen update"}`;
+  detail.append(heading, text);
+}
+
+function renderIsometricMarkers(zone, detail) {
+  const target = $("iso-sensor-markers");
+  if (!target) return;
+  target.replaceChildren();
+  const scene = getIsometricScene(store.zones[zone]);
+  if (!scene) return;
+
+  const colorForState = {
+    good: "#367b56", warning: "#b97821", danger: "#bc463a",
+    stale: "#7a8682", offline: "#65716d"
+  };
+  store.sensors.filter(sensor => sensor.zone === zone).forEach(sensor => {
+    const state = sensorState(sensor);
+    const pos = projectSensorToIsometric(sensor.location, scene);
+    const group = document.createElementNS(SVG_NS, "g");
+    group.classList.add("iso-sensor-pin");
+    group.setAttribute("transform", `translate(${pos.x.toFixed(1)} ${pos.y.toFixed(1)})`);
+    group.setAttribute("role", "button");
+    group.setAttribute("tabindex", "0");
+    group.setAttribute("aria-label", `Sensor ${sensor.id}, ${STATUS[state][0]}. Toon de meetgegevens`);
+
+    const stem = document.createElementNS(SVG_NS, "path");
+    stem.setAttribute("d", "M0 -8 V-43");
+    stem.setAttribute("fill", "none");
+    stem.setAttribute("stroke", "#2d4641");
+    stem.setAttribute("stroke-width", "4");
+    stem.setAttribute("opacity", ".72");
+
+    const halo = document.createElementNS(SVG_NS, "circle");
+    halo.setAttribute("cx", "0"); halo.setAttribute("cy", "-46");
+    halo.setAttribute("r", "24"); halo.setAttribute("class", "iso-pin-halo");
+    halo.setAttribute("fill", "#ffffff"); halo.setAttribute("fill-opacity", ".52");
+
+    const body = document.createElementNS(SVG_NS, "circle");
+    body.setAttribute("cy", "-46"); body.setAttribute("r", "15");
+    body.setAttribute("fill", colorForState[state]);
+    body.setAttribute("stroke", "#fff"); body.setAttribute("stroke-width", "5");
+    body.setAttribute("class", "iso-pin-dot");
+    if (state === "offline") body.setAttribute("stroke-dasharray", "3 3");
+
+    const labelBg = document.createElementNS(SVG_NS, "rect");
+    labelBg.setAttribute("x", "-55"); labelBg.setAttribute("y", "-93");
+    labelBg.setAttribute("rx", "8"); labelBg.setAttribute("width", "110"); labelBg.setAttribute("height", "30");
+    labelBg.setAttribute("fill", "#233f37"); labelBg.setAttribute("class", "iso-pin-label");
+
+    const label = document.createElementNS(SVG_NS, "text");
+    label.setAttribute("x", "0"); label.setAttribute("y", "-73");
+    label.setAttribute("text-anchor", "middle"); label.setAttribute("class", "iso-pin-label");
+    label.setAttribute("fill", "#fff"); label.setAttribute("font-size", "14");
+    label.setAttribute("font-weight", "700");
+    label.textContent = sensor.displayName || sensor.id;
+
+    const title = document.createElementNS(SVG_NS, "title");
+    title.textContent = `${sensor.displayName || sensor.id} – ${STATUS[state][0]}`;
+    group.append(title, stem, halo, body, labelBg, label);
+    const activate = () => sensorMarkerDetails(sensor, group, detail);
+    group.addEventListener("click", activate);
+    group.addEventListener("mouseenter", activate);
+    group.addEventListener("focus", activate);
+    group.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); activate(); }
+    });
+    target.append(group);
+  });
+}
+
+function showPreferredMapView(zone) {
+  const iso = $("sensor-iso-view");
+  const plan = $("sensor-map");
+  const isoBtn = $("map-view-isometric");
+  const planBtn = $("map-view-2d");
+  const scene = getIsometricScene(store.zones[zone]);
+  const isoActive = Boolean(scene) && preferredMapView === "isometric";
+  iso.hidden = !isoActive;
+  plan.hidden = isoActive;
+  isoBtn.disabled = !scene;
+  isoBtn.title = scene ? "" : "Er is nog geen isometrische conceptweergave voor deze kas";
+  isoBtn.setAttribute("aria-pressed", String(isoActive));
+  planBtn.setAttribute("aria-pressed", String(!isoActive));
+  if (scene) {
+    $("sensor-iso-image").setAttribute("href", scene.image);
+    iso.setAttribute("aria-label", `Isometrische ${scene.name}`);
+    $("sensor-iso-svg").setAttribute("aria-label", `${scene.name} met aanklikbare sensoren`);
+  }
+  $("map-view-hint").textContent = isoActive
+    ? `Isometrische conceptweergave van ${scene.name} (niet op schaal). Sensoren zijn aanklikbaar; de 2D-plattegrond blijft leidend voor exacte posities.`
+    : scene ? "2D-plattegrond met de opgeslagen X- en Y-coördinaten van de sensoren."
+      : "Voor deze kas is nog geen isometrisch model beschikbaar. Gebruik de bestaande 2D-plattegrond.";
+}
+
 function renderSensorMap(zone) {
   const image = $("sensor-map-image");
   const placeholder = $("sensor-map-placeholder");
@@ -72,6 +181,7 @@ function renderSensorMap(zone) {
   markers.replaceChildren();
   detail.innerHTML = '<span class="hint">Selecteer een sensor op de kaart.</span>';
   $("map-zone-label").textContent = zone === "all" ? "" : `Zone ${zone}`;
+  showPreferredMapView(zone);
   if (zone === "all") return;
   image.alt = `Plattegrond van Zone ${zone}`;
   const imagePath = zoneImagePath(zone);
@@ -102,22 +212,13 @@ function renderSensorMap(zone) {
     marker.style.top = `${Math.max(5, Math.min(95, Number(sensor.location?.y) || 50))}%`;
     marker.setAttribute("aria-label", `${sensor.displayName || sensor.id}, ${STATUS[state][0]}`);
     marker.title = sensor.displayName || sensor.id;
-    const showDetail = () => {
-      document.querySelectorAll(".sensor-marker").forEach(item => item.classList.remove("selected"));
-      marker.classList.add("selected");
-      const type = TYPES[sensor.type];
-      detail.replaceChildren();
-      const heading = document.createElement("strong");
-      heading.textContent = sensor.displayName || sensor.id;
-      const text = document.createElement("span");
-      text.textContent = `${sensor.id} · ${type.label} · ${sensor.online ? `${fmt(sensor.value, type.decimals)} ${type.unit}` : "Geen actuele data"} · ${STATUS[state][0]} · ${sensor.online ? "Online" : "Offline"} · ${sensor.online ? new Date(sensor.updated).toLocaleString("nl-NL") : "Geen update"}`;
-      detail.append(heading, text);
-    };
+    const showDetail = () => sensorMarkerDetails(sensor, marker, detail);
     marker.addEventListener("click", showDetail);
     marker.addEventListener("mouseenter", showDetail);
     marker.addEventListener("focus", showDetail);
     markers.append(marker);
   });
+  renderIsometricMarkers(zone, detail);
 }
 
 // ========================================
@@ -1217,6 +1318,16 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.addEventListener("scroll", () => closeActionsMenu(), true);
   window.addEventListener("resize", () => closeActionsMenu());
+
+  // Isometrisch/2D wisselen zonder de bestaande plattegrond te verwijderen.
+  $("map-view-isometric").addEventListener("click", () => {
+    preferredMapView = "isometric";
+    renderSensorMap($("zone-filter").value);
+  });
+  $("map-view-2d").addEventListener("click", () => {
+    preferredMapView = "2d";
+    renderSensorMap($("zone-filter").value);
+  });
 
   // Sensor detail- en wijzigformulier
   $("sensor-edit-zone").addEventListener("change", () => updateEditZoneChoices($("sensor-edit-zone").value));

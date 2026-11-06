@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760" role="img" aria-label="Isometrische glazen kas met transparant dak, plantbedden en kasconstructie">
+<defs>
+ <linearGradient id="sky-bg" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#f7fbf7"/><stop offset="1" stop-color="#e8f1ea"/></linearGradient>
+ <linearGradient id="glass-left" x1="0" y1="0" x2="1" y2=".7"><stop stop-color="#e4f8f8" stop-opacity=".55"/><stop offset="1" stop-color="#a5d7da" stop-opacity=".16"/></linearGradient>
+ <linearGradient id="glass-right" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2faff" stop-opacity=".32"/><stop offset=".72" stop-color="#b0dddf" stop-opacity=".14"/><stop offset="1" stop-color="#c5e6e7" stop-opacity=".26"/></linearGradient>
+ <linearGradient id="glass-roof" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#c4f0f1" stop-opacity=".68"/><stop offset=".53" stop-color="#efffff" stop-opacity=".36"/><stop offset="1" stop-color="#86c2c6" stop-opacity=".47"/></linearGradient>
+ <linearGradient id="glass-roof-far" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#def8f9" stop-opacity=".68"/><stop offset="1" stop-color="#80bcbf" stop-opacity=".36"/></linearGradient>
+ <linearGradient id="soil" x1="0" x2=".7" y1="0" y2="1"><stop stop-color="#b89569"/><stop offset="1" stop-color="#94724d"/></linearGradient>
+ <linearGradient id="roof-frame" x1="0" x2="1"><stop stop-color="#435954"/><stop offset=".55" stop-color="#293e3a"/><stop offset="1" stop-color="#536861"/></linearGradient>
+ <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ecf78"/><stop offset=".55" stop-color="#568f4b"/><stop offset="1" stop-color="#356a3e"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="20"/></filter>
+ <symbol id="seedling" overflow="visible"><ellipse cx="0" cy="1" rx="14" ry="5" fill="#594f3a" opacity=".23"/><path d="M0 0 Q-1 -11 0 -26" stroke="#427a43" stroke-width="3.8" fill="none"/><path d="M0 -17 C-8 -32 -21 -31 -24 -38 C-17 -41 -5 -40 0 -27" fill="url(#leaf)"/><path d="M0 -20 C6 -36 20 -36 26 -42 C26 -30 15 -18 0 -20" fill="url(#leaf)"/><path d="M0 -11 C-8 -15 -15 -13 -18 -19 C-11 -21 -4 -21 0 -14" fill="#77b163"/><path d="M0 -5 C6 -20 14 -21 18 -24 C18 -11 7 -7 0 -5" fill="#78ad63"/></symbol>
+ <clipPath id="greenhouse-interior"><polygon points="153,530 433,678 840,464 560,316"/></clipPath>
+</defs>
+<rect width="1000" height="760" fill="url(#sky-bg)"/>
+<g opacity=".7"><ellipse cx="502" cy="701" rx="397" ry="36" fill="#617e72" opacity=".14" filter="url(#shadow)"/></g>
+<text x="63" y="56" font-family="system-ui, Arial, sans-serif" font-size="17" letter-spacing="3" fill="#64867b" font-weight="700">GLAZEN KAS · ISOMETRISCH</text>
+<text x="65" y="86" font-family="system-ui, Arial, sans-serif" font-size="14" fill="#78938a">Conceptweergave — niet op schaal</text>
+
+<polygon points="102.0,531.0 425.0,718.0 914.0,464.0 586.0,287.0" fill="#b8a17e" stroke="#a58f6b" stroke-width="4" opacity="1" stroke-linejoin="round"/>
+<polygon points="102.0,531.0 425.0,718.0 914.0,464.0 914.0,479.0 425.0,734.0 102.0,547.0" fill="#826748" stroke="none" stroke-width="0" opacity="1" stroke-linejoin="round"/>
+<polygon points="102.0,531.0 425.0,718.0 914.0,464.0 586.0,287.0" fill="#c3ab86" stroke="#fff8e8" stroke-width="3" opacity="1" stroke-linejoin="round"/>
+<polygon points="153.0,530.0 433.0,678.0 840.0,464.0 560.0,316.0" fill="#cfbe9f" stroke="#7c705c" stroke-width="5" opacity="1" stroke-linejoin="round"/>
+<polygon points="153.0,530.0 560.0,316.0 560.0,131.0 153.0,345.0" fill="#b5e3e2" stroke="#516e69" stroke-width="3" opacity="0.43" stroke-linejoin="round"/>
+<polygon points="560.0,316.0 840.0,464.0 840.0,279.0 560.0,131.0" fill="#c5edf0" stroke="#516e69" stroke-width="3" opacity="0.34" stroke-linejoin="round"/>
+<polyline points="254.8,476.5 254.8,291.5" fill="none" stroke="#6a7f7b" stroke-width="3" opacity="0.42" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="356.5,423.0 356.5,238.0" fill="none" stroke="#6a7f7b" stroke-width="3" opacity="0.42" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="458.2,369.5 458.2,184.5" fill="none" stroke="#6a7f7b" stroke-width="3" opacity="0.42" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="630.0,353.0 630.0,168.0" fill="none" stroke="#6a7f7b" stroke-width="3" opacity="0.42" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="700.0,390.0 700.0,205.0" fill="none" stroke="#6a7f7b" stroke-width="3" opacity="0.42" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="770.0,427.0 770.0,242.0" fill="none" stroke="#6a7f7b" stroke-width="3" opacity="0.42" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="300.9,591.0 334.5,608.8 708.9,411.9 675.3,394.1" fill="#dbcdb0" stroke="none" stroke-width="0" opacity="0.98" stroke-linejoin="round"/>
+<polygon points="204.7,529.4 255.1,556.1 615.2,366.7 564.8,340.0" fill="url(#soil)" stroke="#bd9b71" stroke-width="2" opacity="1" stroke-linejoin="round"/>
+<polyline points="204.7,529.4 564.8,340.0" fill="none" stroke="#e5c79d" stroke-width="3" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="255.1,556.1 615.2,366.7" fill="none" stroke="#745d46" stroke-width="2" opacity="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="266.3,562.0 308.3,584.2 668.5,394.8 626.5,372.6" fill="url(#soil)" stroke="#bd9b71" stroke-width="2" opacity="1" stroke-linejoin="round"/>
+<polyline points="266.3,562.0 626.5,372.6" fill="none" stroke="#e5c79d" stroke-width="3" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="308.3,584.2 668.5,394.8" fill="none" stroke="#745d46" stroke-width="2" opacity="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="350.3,606.4 395.1,630.1 755.2,440.7 710.4,417.0" fill="url(#soil)" stroke="#bd9b71" stroke-width="2" opacity="1" stroke-linejoin="round"/>
+<polyline points="350.3,606.4 710.4,417.0" fill="none" stroke="#e5c79d" stroke-width="3" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="395.1,630.1 755.2,440.7" fill="none" stroke="#745d46" stroke-width="2" opacity="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="403.5,634.5 442.7,655.2 802.8,465.8 763.6,445.1" fill="url(#soil)" stroke="#bd9b71" stroke-width="2" opacity="1" stroke-linejoin="round"/>
+<polyline points="403.5,634.5 763.6,445.1" fill="none" stroke="#e5c79d" stroke-width="3" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="442.7,655.2 802.8,465.8" fill="none" stroke="#745d46" stroke-width="2" opacity="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+<use href="#seedling" x="573.8" y="359.9" transform="rotate(-6.0 573.8 361.9) scale(1)" opacity=".96"/>
+<use href="#seedling" x="631.2" y="390.2" transform="rotate(3.0 631.2 392.2) scale(1)" opacity=".96"/>
+<use href="#seedling" x="716.6" y="435.4" transform="rotate(0.0 716.6 437.4) scale(1)" opacity=".96"/>
+<use href="#seedling" x="767.0" y="462.0" transform="rotate(-3.0 767.0 464.0) scale(1)" opacity=".96"/>
+<use href="#seedling" x="512.7" y="392.0" transform="rotate(0.0 512.7 394.0) scale(1)" opacity=".96"/>
+<use href="#seedling" x="570.1" y="422.3" transform="rotate(-3.0 570.1 424.3) scale(1)" opacity=".96"/>
+<use href="#seedling" x="655.5" y="467.5" transform="rotate(-6.0 655.5 469.5) scale(1)" opacity=".96"/>
+<use href="#seedling" x="705.9" y="494.1" transform="rotate(3.0 705.9 496.1) scale(1)" opacity=".96"/>
+<use href="#seedling" x="451.7" y="424.1" transform="rotate(-6.0 451.7 426.1) scale(1)" opacity=".96"/>
+<use href="#seedling" x="509.1" y="454.4" transform="rotate(3.0 509.1 456.4) scale(1)" opacity=".96"/>
+<use href="#seedling" x="594.5" y="499.6" transform="rotate(0.0 594.5 501.6) scale(1)" opacity=".96"/>
+<use href="#seedling" x="644.9" y="526.2" transform="rotate(-3.0 644.9 528.2) scale(1)" opacity=".96"/>
+<use href="#seedling" x="390.6" y="456.2" transform="rotate(0.0 390.6 458.2) scale(1)" opacity=".96"/>
+<use href="#seedling" x="448.0" y="486.5" transform="rotate(-3.0 448.0 488.5) scale(1)" opacity=".96"/>
+<use href="#seedling" x="533.4" y="531.7" transform="rotate(-6.0 533.4 533.7) scale(1)" opacity=".96"/>
+<use href="#seedling" x="583.8" y="558.3" transform="rotate(3.0 583.8 560.3) scale(1)" opacity=".96"/>
+<use href="#seedling" x="329.6" y="488.3" transform="rotate(-6.0 329.6 490.3) scale(1)" opacity=".96"/>
+<use href="#seedling" x="387.0" y="518.6" transform="rotate(3.0 387.0 520.6) scale(1)" opacity=".96"/>
+<use href="#seedling" x="472.4" y="563.8" transform="rotate(0.0 472.4 565.8) scale(1)" opacity=".96"/>
+<use href="#seedling" x="522.8" y="590.4" transform="rotate(-3.0 522.8 592.4) scale(1)" opacity=".96"/>
+<use href="#seedling" x="268.5" y="520.4" transform="rotate(0.0 268.5 522.4) scale(1)" opacity=".96"/>
+<use href="#seedling" x="325.9" y="550.7" transform="rotate(-3.0 325.9 552.7) scale(1)" opacity=".96"/>
+<use href="#seedling" x="411.3" y="595.9" transform="rotate(-6.0 411.3 597.9) scale(1)" opacity=".96"/>
+<use href="#seedling" x="461.7" y="622.5" transform="rotate(3.0 461.7 624.5) scale(1)" opacity=".96"/>
+<polygon points="153.0,530.0 433.0,678.0 433.0,688.0 153.0,540.0" fill="#777c62" stroke="none" stroke-width="0" opacity="0.3" stroke-linejoin="round"/>
+<polygon points="153.0,530.0 433.0,678.0 433.0,493.0 153.0,345.0" fill="url(#glass-left)" stroke="#51615b" stroke-width="3" opacity="0.65" stroke-linejoin="round"/>
+<polygon points="433.0,678.0 840.0,464.0 840.0,279.0 433.0,493.0" fill="url(#glass-right)" stroke="#506963" stroke-width="3" opacity="0.54" stroke-linejoin="round"/>
+<polyline points="153.0,530.0 153.0,345.0" fill="none" stroke="#4d6860" stroke-width="5" opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="223.0,567.0 223.0,382.0" fill="none" stroke="#4d6860" stroke-width="3.2" opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="293.0,604.0 293.0,419.0" fill="none" stroke="#4d6860" stroke-width="3.2" opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="363.0,641.0 363.0,456.0" fill="none" stroke="#4d6860" stroke-width="3.2" opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="433.0,678.0 433.0,493.0" fill="none" stroke="#4d6860" stroke-width="5" opacity="0.84" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="153.0,468.9 433.0,617.0" fill="none" stroke="#7b9b92" stroke-width="2.3" opacity="0.62" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="153.0,407.9 433.0,555.9" fill="none" stroke="#7b9b92" stroke-width="2.3" opacity="0.62" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="433.0,678.0 433.0,493.0" fill="none" stroke="#425b57" stroke-width="4.5" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="514.4,635.2 514.4,450.2" fill="none" stroke="#425b57" stroke-width="2.8" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="595.8,592.4 595.8,407.4" fill="none" stroke="#425b57" stroke-width="2.8" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="677.2,549.6 677.2,364.6" fill="none" stroke="#425b57" stroke-width="2.8" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="758.6,506.8 758.6,321.8" fill="none" stroke="#425b57" stroke-width="2.8" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="840.0,464.0 840.0,279.0" fill="none" stroke="#425b57" stroke-width="4.5" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="433.0,617.0 840.0,402.9" fill="none" stroke="#6a8a81" stroke-width="2.4" opacity="0.65" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="433.0,555.9 840.0,341.9" fill="none" stroke="#6a8a81" stroke-width="2.4" opacity="0.65" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="153.0,345.0 433.0,493.0 293.0,309.0" fill="#d7f5f6" stroke="#415f5a" stroke-width="3" opacity="0.6" stroke-linejoin="round"/>
+<polygon points="560.0,131.0 840.0,279.0 700.0,95.0" fill="#b2e5e9" stroke="#49645d" stroke-width="2" opacity="0.35" stroke-linejoin="round"/>
+<polygon points="153.0,345.0 560.0,131.0 700.0,95.0 293.0,309.0" fill="url(#glass-roof-far)" stroke="#405c57" stroke-width="5" opacity="0.86" stroke-linejoin="round"/>
+<polygon points="293.0,309.0 700.0,95.0 840.0,279.0 433.0,493.0" fill="url(#glass-roof)" stroke="#344d47" stroke-width="5" opacity="0.88" stroke-linejoin="round"/>
+<polyline points="230.3,304.3 370.3,268.3" fill="none" stroke="#5e8c88" stroke-width="3" opacity="0.61" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="370.3,268.3 510.3,452.3" fill="none" stroke="#455d58" stroke-width="3" opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="311.7,261.5 451.7,225.5" fill="none" stroke="#5e8c88" stroke-width="3" opacity="0.61" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="451.7,225.5 591.7,409.5" fill="none" stroke="#455d58" stroke-width="3" opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="393.1,218.7 533.1,182.7" fill="none" stroke="#5e8c88" stroke-width="3" opacity="0.61" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="533.1,182.7 673.1,366.7" fill="none" stroke="#455d58" stroke-width="3" opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="474.5,175.9 614.5,139.9" fill="none" stroke="#5e8c88" stroke-width="3" opacity="0.61" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="614.5,139.9 754.5,323.9" fill="none" stroke="#455d58" stroke-width="3" opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="199.2,333.1 606.2,119.1" fill="none" stroke="#f5ffff" stroke-width="2" opacity="0.55" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="339.2,369.7 746.2,155.7" fill="none" stroke="#e8fcfb" stroke-width="2.3" opacity="0.66" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="245.4,321.2 652.4,107.2" fill="none" stroke="#f5ffff" stroke-width="2" opacity="0.55" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="385.4,430.4 792.4,216.4" fill="none" stroke="#e8fcfb" stroke-width="2.3" opacity="0.66" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="153.0,345.0 293.0,309.0 700.0,95.0 560.0,131.0" fill="none" stroke="#344844" stroke-width="7" opacity="0.96" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="293.0,309.0 700.0,95.0" fill="none" stroke="url(#roof-frame)" stroke-width="8" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="433.0,493.0 840.0,279.0" fill="none" stroke="#364d47" stroke-width="5" opacity="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="153.0,345.0 433.0,493.0" fill="none" stroke="#3f5950" stroke-width="5" opacity="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="560.0,131.0 840.0,279.0" fill="none" stroke="#3f5950" stroke-width="3" opacity="0.65" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="153.0,530.0 433.0,678.0 840.0,464.0" fill="none" stroke="#425e50" stroke-width="7" opacity="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="237.0,574.4 307.0,611.4 307.0,426.4 237.0,389.4" fill="#edfafa" stroke="#53756d" stroke-width="2" opacity="0.48" stroke-linejoin="round"/>
+<polyline points="272.0,592.9 272.0,407.9" fill="none" stroke="#57776c" stroke-width="2" opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="153.0,345.0 293.0,309.0 700.0,95.0 840.0,279.0" fill="none" stroke="#2f4a47" stroke-width="6" opacity="1" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="330.8,358.7 737.8,144.7 747.6,157.6 340.6,371.6" fill="#f4ffff" stroke="none" stroke-width="0" opacity="0.22" stroke-linejoin="round"/>
+<g font-family="system-ui, Arial, sans-serif" fill="#56786e" font-size="14"><text x="65" y="116">SENSORPOSITIES: PROJECTIE VAN DE 2D-COÖRDINATEN</text></g>
+</svg>

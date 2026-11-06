@@ -1158,3 +1158,22 @@ hr {
 }
 .sensor-actions-item:hover,
 .sensor-actions-item:focus-visible { background: var(--surface-raised); }
+
+/* Optionele isometrische proefweergave; originele kaart blijft bestaan. */
+.sensor-map[hidden], .sensor-iso-view[hidden] { display: none !important; }
+.map-view-toggle { display:inline-flex; gap:4px; padding:4px; border:1px solid var(--edge); border-radius:11px; background:var(--surface-raised); }
+.map-view-option {border:0; padding:8px 14px; border-radius:8px; color:var(--muted); background:transparent; font-weight:650; font-size:.86rem; cursor:pointer;}
+.map-view-option[aria-pressed="true"] {background:var(--accent);color:#fff;box-shadow:0 1px 4px rgb(0 0 0 / 10%);}
+.map-view-option:disabled {opacity:.4;cursor:not-allowed;}
+.map-view-option:focus-visible {outline:2px solid var(--accent); outline-offset:2px;}
+.sensor-iso-view {overflow:hidden;width:min(100%,1000px);margin-inline:auto;border:1px solid var(--edge);border-radius:14px;background:#f2f7f2;}
+.sensor-iso-view svg {display:block;width:100%;height:auto;aspect-ratio:1000/760;}
+.iso-sensor-pin {cursor:pointer; outline:none;}
+.iso-pin-halo,.iso-pin-dot {transition:opacity .16s ease,stroke-width .16s ease;}
+.iso-sensor-pin:hover .iso-pin-halo,.iso-sensor-pin:focus .iso-pin-halo,.iso-sensor-pin.selected .iso-pin-halo {stroke:#244f40;stroke-width:3;fill-opacity:.8;}
+.iso-pin-label {opacity:0;pointer-events:none;transition:opacity .16s ease;}
+.iso-sensor-pin:hover .iso-pin-label,.iso-sensor-pin:focus .iso-pin-label,.iso-sensor-pin.selected .iso-pin-label{opacity:1;}
+.iso-sensor-pin:focus-visible .iso-pin-dot {stroke:#fbbf24;stroke-width:7;}
+.map-view-hint {max-width:950px;margin:12px auto 2px; font-size:.83rem;}
+@media (max-width:640px) {.map-view-toggle {width:100%;justify-content:center;} .map-view-option{flex:1;padding:7px 8px;font-size:.8rem;} .sensor-iso-view{border-radius:8px;}}
+body[data-theme="dark"] .map-view-option[aria-pressed="true"] { color:#18352c; }
