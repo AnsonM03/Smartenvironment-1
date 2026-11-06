@@ -1,0 +1,56 @@
+using Backend.Features.UrbanSense;
+
+DotNetEnv.Env.Load();
+
+var builder = WebApplication.CreateBuilder(args);
+
+var baseUrl = builder.Configuration["URBAN_SENSE_BASE_URL"];
+var apiKey = builder.Configuration["URBAN_SENSE_API_KEY"];
+
+if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var apiUri)
+    || apiUri.Scheme != "https"
+    || string.IsNullOrWhiteSpace(apiKey))
+{
+    throw new InvalidOperationException(
+        "Stel URBAN_SENSE_BASE_URL (https) en URBAN_SENSE_API_KEY in.");
+}
+
+// Verbinding met de externe sensor-API.
+builder.Services.AddHttpClient("UrbanSense", client =>
+{
+    client.BaseAddress = new Uri(baseUrl!.TrimEnd('/') + "/");
+
+    client.DefaultRequestHeaders.Add(
+        "Ocp-Apim-Subscription-Key",
+        apiKey);
+
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+
+//Registreer de UrbanSense-services voor dependency injection.
+builder.Services.AddScoped<IUrbanServices, UrbanServices>();
+
+// Pas dit adres aan als je frontend op een andere poort draait.
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:3000")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+var app = builder.Build();
+
+app.UseCors("Frontend");
+
+app.MapGet("/", () => Results.Ok(new
+{
+    bericht = "Smart Environment backend werkt!"
+}));
+
+app.MapUrbanEndpoints();
+app.Run();
+

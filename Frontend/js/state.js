@@ -63,6 +63,20 @@ function seedZoneHistory(zones) {
   });
   return result;
 }
+function syncHistoryWithSensors(historyByZone, sensors) {
+  sensors.forEach(sensor => {
+    if (!sensor.online || sensor.value === null) return;
+    historyByZone[sensor.zone] ||= {};
+    historyByZone[sensor.zone][sensor.type] ||= [];
+    const series = historyByZone[sensor.zone][sensor.type];
+    const alreadyPresent = series.some(point => point.time === sensor.updated && point.value === sensor.value);
+    if (!alreadyPresent) series.push({ time: sensor.updated, value: sensor.value });
+    historyByZone[sensor.zone][sensor.type] = series
+      .sort((a, b) => new Date(a.time) - new Date(b.time))
+      .slice(-48);
+  });
+  return historyByZone;
+}
 function readSaved() {
   try { return JSON.parse(localStorage.getItem(STORAGE) || "null") || {}; }
   catch { return {}; }
@@ -81,7 +95,7 @@ export const store = {
     { id: "alert-demo-4", key: "T-102-resolved", sensorId: "T-102", zone: "Noord", level: "warning", title: "Temperatuur kort buiten streefwaarde", description: "De temperatuur is inmiddels terug binnen de streefwaarde.", created: new Date(Date.now() - 3 * 60 * 60_000).toISOString(), state: "resolved", resolved: new Date(Date.now() - 2 * 60 * 60_000).toISOString() }
   ],
   history: initial.history || seedHistory(zones),
-  historyByZone: initial.historyByZone || seedZoneHistory(zones),
+  historyByZone: syncHistoryWithSensors(initial.historyByZone || seedZoneHistory(zones), demoSensors),
   theme: initial.theme === "dark" ? "dark" : "light",
   notifications: initial.notifications !== false,
   refreshInterval: initial.refreshInterval || "60",

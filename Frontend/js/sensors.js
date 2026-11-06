@@ -1,0 +1,967 @@
+
+import {
+  store,
+  TYPES,
+  STATUS,
+  sensorState,
+  persist,
+  fmt
+} from "./state.js";
+
+import {
+  $,
+  pageStart,
+  tag,
+  td,
+  notify,
+  createAlerts,
+  applySharedUi
+} from "./common.js";
+
+// ========================================
+// ZONEFILTER VULLEN
+// ========================================
+
+function fillZoneFilter() {
+  const select = $("zone-filter");
+  const selected = select.value || "all";
+
+  select.replaceChildren(new Option("Alle zones", "all"));
+
+  Object.keys(store.zones).forEach(zone => {
+    select.add(new Option(`Zone ${zone}`, zone));
+  });
+
+  select.value =
+    selected === "all" || Object.hasOwn(store.zones, selected)
+      ? selected
+      : "all";
+}
+
+// ========================================
+// AFBEELDINGSPAD PER ZONE
+// ========================================
+
+// Voorbeelden:
+// Noord -> img/zone-noord.png
+// Zuid -> img/zone-zuid.png
+// Kas A -> img/zone-kas-a.png
+
+function zoneImagePath(zone) {
+  const slug = zone
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+  return `img/zone-${slug}.png`;
+}
+
+// ========================================
+// ZONEKAARTEN AANMAKEN
+// ========================================
+
+function renderZoneCards() {
+  const grid = $("zone-grid");
+  grid.replaceChildren();
+
+  const zones = Object.entries(store.zones);
+
+  $("zone-count").textContent =
+    `${zones.length} ${zones.length === 1 ? "zone" : "zones"}`;
+
+  $("zones-empty").hidden = zones.length > 0;
+
+  zones.forEach(([zone, info]) => {
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "zone-card";
+    button.dataset.zone = zone;
+
+    button.setAttribute("aria-controls", "zone-data-section");
+    button.setAttribute("aria-pressed", "false");
+    button.setAttribute(
+      "aria-label",
+      `Bekijk sensordata van Zone ${zone}`
+    );
+
+    // AFBEELDING
+
+    const imageWrap = document.createElement("span");
+    imageWrap.className = "zone-card-media";
+
+    const image = document.createElement("img");
+    image.className = "zone-card-image";
+    image.src = zoneImagePath(zone);
+    image.alt = `Plattegrond van Zone ${zone}`;
+    image.loading = "lazy";
+
+    // FALLBACK ALS AFBEELDING ONTBREEKT
+
+    const missingImage = document.createElement("span");
+    missingImage.className = "zone-card-placeholder";
+    missingImage.textContent =
+      "Nog geen plattegrond beschikbaar";
+    missingImage.hidden = true;
+
+    image.addEventListener("error", () => {
+      image.hidden = true;
+      missingImage.hidden = false;
+    });
+
+    imageWrap.append(image, missingImage);
+
+    // INFORMATIE ONDER DE AFBEELDING
+
+    const body = document.createElement("span");
+    body.className = "zone-card-body";
+
+    const title = document.createElement("strong");
+    title.className = "zone-card-title";
+    title.textContent = `Zone ${zone}`;
+
+    const subtitle = document.createElement("span");
+    subtitle.className = "zone-card-subtitle";
+    subtitle.textContent = info.crop
+      ? `Gewas: ${info.crop}`
+      : "Bekijk de sensordata";
+
+    const arrow = document.createElement("span");
+    arrow.className = "zone-card-arrow";
+    arrow.textContent = "→";
+    arrow.setAttribute("aria-hidden", "true");
+
+    body.append(title, subtitle, arrow);
+    button.append(imageWrap, body);
+
+    // ZONE OPENEN WANNEER JE EROP KLIKT
+
+    button.addEventListener("click", () => {
+      selectZone(zone, true);
+    });
+
+    grid.append(button);
+  });
+}
+
+// ========================================
+// ZONEDETAILS WEERGEVEN
+// ========================================
+
+function syncZoneDetails() {
+  const zone = $("zone-filter").value;
+
+  // Zonder geselecteerde zone is alleen
+  // het overzicht met zonekaarten zichtbaar.
+
+  $("zone-data-section").hidden = zone === "all";
+
+  $("zone-detail-title").textContent =
+    zone === "all"
+      ? "Gegevens van de geselecteerde zone"
+      : `Sensordata — Zone ${zone}`;
+
+  // Markeer de gekozen zonekaart.
+
+  document.querySelectorAll(".zone-card").forEach(card => {
+    const active = card.dataset.zone === zone;
+
+    card.classList.toggle("zone-card-active", active);
+    card.setAttribute("aria-pressed", String(active));
+  });
+}
+
+// ========================================
+// EEN ZONE SELECTEREN
+// ========================================
+
+function selectZone(zone, scrollToDetails = false) {
+  const select = $("zone-filter");
+
+  select.value =
+    zone === "all" || Object.hasOwn(store.zones, zone)
+      ? zone
+      : "all";
+
+  // Alle sensorwaarden en grafieken vernieuwen.
+
+  render();
+
+  if (scrollToDetails) {
+    const destination =
+      zone === "all"
+        ? $("zones-overview")
+        : $("zone-data-section");
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    destination.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start"
+    });
+  }
+}
+
+// ========================================
+// SENSORWAARDEN EN TABEL RENDEREN
+// ========================================
+
+function render() {
+  const zone = $("zone-filter").value;
+  const status = $("sensor-status-filter").value;
+
+  syncZoneDetails();
+
+  // GEMIDDELDE SENSORWAARDEN
+
+  Object.keys(TYPES).forEach(type => {
+    const values = store.sensors.filter(sensor =>
+      sensor.online &&
+      sensor.type === type &&
+      (zone === "all" || sensor.zone === zone)
+    );
+
+    const average =
+      values.reduce((sum, sensor) => sum + sensor.value, 0) /
+      (values.length || 1);
+
+    $(`avg-${type}`).textContent = values.length
+      ? `${fmt(average, TYPES[type].decimals)} ${TYPES[type].unit}`
+      : "—";
+  });
+
+  // LAATSTE UPDATE
+
+  $("last-updated").textContent =
+    store.lastUpdated.toLocaleString("nl-NL");
+
+  // SENSOROVERZICHT
+
+  const target = $("sensor-rows");
+  target.replaceChildren();
+
+  const filtered = store.sensors.filter(sensor =>
+    (zone === "all" || sensor.zone === zone) &&
+    (status === "all" || sensorState(sensor) === status)
+  );
+
+  $("sensor-empty").hidden = filtered.length > 0;
+
+  filtered.forEach(sensor => {
+    const state = sensorState(sensor);
+    const row = document.createElement("tr");
+
+    row.append(
+      td(sensor.id),
+      td(`Zone ${sensor.zone}`),
+      td(store.zones[sensor.zone]?.crop || "Onbekend"),
+      td(TYPES[sensor.type].label),
+      td(
+        sensor.online
+          ? `${fmt(sensor.value, TYPES[sensor.type].decimals)} ${TYPES[sensor.type].unit}`
+          : "—"
+      )
+    );
+
+    // STATUS
+
+    const statusCell = document.createElement("td");
+    statusCell.append(tag(STATUS[state][0], state));
+
+    // VERBINDING
+
+    const connection = document.createElement("td");
+
+    connection.append(
+      tag(
+        sensor.online ? "Online" : "Offline",
+        sensor.online ? "good" : "offline"
+      )
+    );
+
+    // LAATSTE METING
+
+    const updated = sensor.online
+      ? new Date(sensor.updated).toLocaleTimeString("nl-NL", {
+          hour: "2-digit",
+          minute: "2-digit"
+        })
+      : "Geen actuele data";
+
+    row.append(
+      statusCell,
+      connection,
+      td(updated)
+    );
+
+    target.append(row);
+  });
+
+  drawChart();
+}
+
+// ========================================
+// HISTORISCHE GRAFIEKEN
+// ========================================
+
+function drawChart() {
+  const selectedZone = $("zone-filter").value;
+
+  const zones =
+    selectedZone === "all"
+      ? ["all"]
+      : [selectedZone];
+
+  const wrap = document.querySelector(".chart-wrap");
+  const tooltip = $("chart-tooltip");
+
+  wrap.replaceChildren();
+
+  tooltip.setAttribute("aria-hidden", "true");
+  tooltip.textContent = "";
+
+  const css = getComputedStyle(document.body);
+
+  const colors = {
+    good: css.getPropertyValue("--good").trim() || "#397346",
+    warning: css.getPropertyValue("--warning").trim() || "#a96a16",
+    danger: css.getPropertyValue("--danger").trim() || "#b13f35"
+  };
+
+  const ns = "http://www.w3.org/2000/svg";
+  let rendered = 0;
+
+  zones.forEach(zone => {
+    const section = document.createElement("section");
+    section.className = "zone-chart";
+
+    section.innerHTML = `
+      <div class="zone-chart-heading">
+        <h3>${zone === "all" ? "Alle zones" : `Zone ${zone}`}</h3>
+        <span class="hint">laatste 24 uur</span>
+      </div>
+    `;
+
+    // LEGENDA
+
+    const legend = document.createElement("div");
+    legend.className = "chart-legend";
+
+    legend.innerHTML = `
+      <span><i class="legend-swatch legend-good"></i>Optimaal</span>
+      <span><i class="legend-swatch legend-warning"></i>Waarschuwing</span>
+      <span><i class="legend-swatch legend-danger"></i>Gevaar</span>
+      <span><i class="legend-swatch legend-threshold"></i>Bovengrens</span>
+    `;
+
+    const chartGrid = document.createElement("div");
+    chartGrid.className = "metric-chart-grid";
+
+    section.append(legend, chartGrid);
+    wrap.append(section);
+
+    const isMobile = window.matchMedia(
+      "(max-width: 767.98px)"
+    ).matches;
+
+    const width = isMobile ? 520 : 900;
+    const height = isMobile ? 255 : 290;
+
+    let zoneRendered = false;
+
+    Object.keys(TYPES).forEach(type => {
+      const spec = TYPES[type];
+
+      const history =
+        zone === "all"
+          ? store.history[type]
+          : store.historyByZone[zone]?.[type];
+
+      const points = (history || []).slice(-24);
+
+      if (!points.length) return;
+
+      zoneRendered = true;
+      rendered += 1;
+
+      // GRAFIEKKAART
+
+      const card = document.createElement("article");
+      card.className = "metric-chart";
+
+      card.innerHTML = `
+        <div class="metric-chart-title">
+          <strong>${spec.label}</strong>
+          <span class="hint">${spec.unit}</span>
+        </div>
+      `;
+
+      const svg = document.createElementNS(ns, "svg");
+
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      svg.setAttribute("role", "img");
+      svg.setAttribute(
+        "aria-label",
+        `${spec.label} historische grafiek voor ${
+          zone === "all" ? "alle zones" : `zone ${zone}`
+        }`
+      );
+
+      svg.classList.add("history-chart");
+
+      card.append(svg);
+      chartGrid.append(card);
+
+      // GRENSWAARDEN
+
+      const values = points.map(point => point.value);
+
+      const limits =
+        zone === "all"
+          ? [
+              0,
+              0,
+              100,
+              type === "temperature"
+                ? 33
+                : type === "humidity"
+                  ? 92
+                  : 1070
+            ]
+          : store.zones[zone]?.limits?.[type] ||
+            [0, 0, 100, 110];
+
+      const dangerHigh = limits[3];
+
+      let min = Math.min(...values, dangerHigh);
+      let max = Math.max(...values, dangerHigh);
+
+      const spread =
+        max - min || (type === "pressure" ? 4 : 2);
+
+      min -= spread * .18;
+      max += spread * .18;
+
+      // AFMETINGEN VAN DE GRAFIEK
+
+      const pad = isMobile
+        ? { left: 62, right: 18, top: 30, bottom: 54 }
+        : { left: 66, right: 22, top: 25, bottom: 43 };
+
+      const labelSize = isMobile ? 13 : 11;
+
+      const px = i =>
+        pad.left +
+        i * (width - pad.left - pad.right) /
+        Math.max(points.length - 1, 1);
+
+      const py = value =>
+        pad.top +
+        (max - value) / (max - min) *
+        (height - pad.top - pad.bottom);
+
+      // SVG ELEMENT MAKEN
+
+      const node = (name, attrs = {}, text = "") => {
+        const el = document.createElementNS(ns, name);
+
+        Object.entries(attrs).forEach(([key, value]) => {
+          el.setAttribute(key, String(value));
+        });
+
+        if (text !== "") el.textContent = text;
+
+        svg.append(el);
+        return el;
+      };
+
+      const muted =
+        css.getPropertyValue("--muted").trim() || "#aab4af";
+
+      const edge =
+        css.getPropertyValue("--edge").trim() || "#405047";
+
+      const surface =
+        css.getPropertyValue("--surface").trim() || "#202820";
+
+      // HORIZONTALE RASTERLIJNEN
+
+      for (let i = 0; i < 5; i++) {
+        const value = max - i * (max - min) / 4;
+        const y = py(value);
+
+        node("line", {
+          x1: pad.left,
+          y1: y,
+          x2: width - pad.right,
+          y2: y,
+          stroke: edge,
+          "stroke-width": 1
+        });
+
+        node(
+          "text",
+          {
+            x: pad.left - 10,
+            y: y + 4,
+            fill: muted,
+            "font-size": labelSize,
+            "text-anchor": "end"
+          },
+          fmt(value, spec.decimals)
+        );
+      }
+
+      // BOVENGRENS
+
+      node("line", {
+        x1: pad.left,
+        y1: py(dangerHigh),
+        x2: width - pad.right,
+        y2: py(dangerHigh),
+        stroke: colors.danger,
+        "stroke-width": 2,
+        "stroke-dasharray": "6 5"
+      });
+
+      node(
+        "text",
+        {
+          x: width - pad.right,
+          y: py(dangerHigh) - 9,
+          fill: colors.danger,
+          "font-size": isMobile ? 12 : 11,
+          "text-anchor": "end"
+        },
+        `bovengrens ${fmt(dangerHigh, spec.decimals)} ${spec.unit}`
+      );
+
+      // VLAK ONDER DE GRAFIEK
+
+      node("polygon", {
+        points:
+          `${pad.left},${height - pad.bottom} ` +
+          points
+            .map((point, i) => `${px(i)},${py(point.value)}`)
+            .join(" ") +
+          ` ${px(points.length - 1)},${height - pad.bottom}`,
+        fill: spec.color,
+        "fill-opacity": .1
+      });
+
+      // LIJNEN TUSSEN MEETPUNTEN
+
+      points.slice(1).forEach((point, i) => {
+        const previous = points[i];
+
+        const state = sensorState({
+          online: true,
+          value: point.value,
+          updated: new Date().toISOString(),
+          zone:
+            zone === "all"
+              ? Object.keys(store.zones)[0]
+              : zone,
+          type
+        });
+
+        node("line", {
+          x1: px(i),
+          y1: py(previous.value),
+          x2: px(i + 1),
+          y2: py(point.value),
+          stroke: colors[state] || colors.good,
+          "stroke-width": 3,
+          "stroke-linecap": "round"
+        });
+      });
+
+      // TIJDSTIPPEN ONDERAAN
+
+      [
+        0,
+        Math.floor((points.length - 1) / 2),
+        points.length - 1
+      ].forEach(i => {
+        const date = new Date(points[i].time);
+
+        node(
+          "text",
+          {
+            x: px(i),
+            y: height - 16,
+            fill: muted,
+            "font-size": labelSize,
+            "text-anchor":
+              i === 0
+                ? "start"
+                : i === points.length - 1
+                  ? "end"
+                  : "middle"
+          },
+          date.toLocaleTimeString("nl-NL", {
+            hour: "2-digit",
+            minute: "2-digit"
+          })
+        );
+      });
+
+      // MEETPUNTEN MET TOOLTIPS
+
+      points.forEach((point, i) => {
+        const statusZone =
+          zone === "all"
+            ? Object.keys(store.zones)[0]
+            : zone;
+
+        const state = sensorState({
+          online: true,
+          value: point.value,
+          updated: new Date().toISOString(),
+          zone: statusZone,
+          type
+        });
+
+        const circle = node("circle", {
+          cx: px(i),
+          cy: py(point.value),
+          r: 4.5,
+          fill: colors[state] || colors.good,
+          stroke: surface,
+          "stroke-width": 2,
+          tabindex: 0,
+          role: "button",
+          "aria-label":
+            `${zone === "all" ? "Alle zones" : `Zone ${zone}`}, ` +
+            `${spec.label}, ` +
+            `${new Date(point.time).toLocaleString("nl-NL")}: ` +
+            `${fmt(point.value, spec.decimals)} ${spec.unit}, ` +
+            `${STATUS[state][0]}`
+        });
+
+        // DETAIL VAN GESELECTEERD MEETPUNT
+
+        const detail = () => {
+          const date = new Date(point.time);
+
+          const zoneLabel =
+            zone === "all" ? "Alle zones" : `Zone ${zone}`;
+
+          const dateLabel = date.toLocaleString("nl-NL", {
+            weekday: "short",
+            day: "2-digit",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit"
+          });
+
+          $("chart-detail").textContent =
+            `${zoneLabel} | ${dateLabel} | ` +
+            `${spec.label}: ${fmt(point.value, spec.decimals)} ` +
+            `${spec.unit} | ${STATUS[state][0]}`;
+
+          tooltip.innerHTML = `
+            <strong>${zoneLabel} | ${spec.label}</strong>
+            <span>${dateLabel}</span>
+            <span class="chart-tooltip-value">
+              ${fmt(point.value, spec.decimals)} ${spec.unit}
+              | ${STATUS[state][0]}
+            </span>
+          `;
+
+          tooltip.setAttribute("aria-hidden", "false");
+
+          const anchor = circle.getBoundingClientRect();
+          const tip = tooltip.getBoundingClientRect();
+          const gap = 10;
+
+          const left = Math.max(
+            8,
+            Math.min(
+              window.innerWidth - tip.width - 8,
+              anchor.left + anchor.width / 2 - tip.width / 2
+            )
+          );
+
+          const above =
+            anchor.top - tip.height - gap >= 8;
+
+          const top = above
+            ? anchor.top - tip.height - gap
+            : Math.min(
+                window.innerHeight - tip.height - 8,
+                anchor.bottom + gap
+              );
+
+          tooltip.style.left = `${left}px`;
+          tooltip.style.top = `${Math.max(8, top)}px`;
+        };
+
+        const hide = () => {
+          if (document.activeElement !== circle) {
+            tooltip.setAttribute("aria-hidden", "true");
+          }
+        };
+
+        circle.addEventListener("mouseenter", detail);
+        circle.addEventListener("mouseleave", hide);
+
+        circle.addEventListener("focus", () => {
+          circle.scrollIntoView({
+            block: "center",
+            inline: "nearest"
+          });
+          detail();
+        });
+
+        circle.addEventListener("blur", hide);
+        circle.addEventListener("click", detail);
+
+        circle.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            detail();
+          }
+        });
+      });
+    });
+
+    if (!zoneRendered) {
+      section.remove();
+    }
+  });
+
+  $("chart-detail").textContent = rendered
+    ? `Historische metingen | ${
+        selectedZone === "all"
+          ? "alle zones"
+          : `Zone ${selectedZone}`
+      } | gesimuleerde demo-data`
+    : "Nog geen historische demo-metingen.";
+}
+
+// ========================================
+// GELUID BIJ WAARSCHUWING
+// ========================================
+
+function playAlertTone() {
+  try {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) return;
+
+    const context = new AudioContextClass();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+
+    oscillator.type = "sine";
+    oscillator.frequency.value = 740;
+    gain.gain.value = 0.035;
+
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+
+    oscillator.start();
+    oscillator.stop(context.currentTime + 0.13);
+
+    oscillator.onended = () => context.close();
+  } catch {
+    // Audio is optioneel in de demo.
+  }
+}
+
+// ========================================
+// SENSORDATA VERNIEUWEN
+// ========================================
+
+function refresh(silent = false) {
+  store.sensors.forEach(sensor => {
+    if (!sensor.online) return;
+
+    const delta =
+      sensor.type === "temperature"
+        ? .9
+        : sensor.type === "humidity"
+          ? 3
+          : 1.5;
+
+    const [low, , , high] =
+      store.zones[sensor.zone]?.limits?.[sensor.type] ||
+      [0, 0, 100, 110];
+
+    sensor.value = Number(
+      Math.max(
+        low - 2,
+        Math.min(
+          high + 2,
+          sensor.value + (Math.random() - .5) * delta
+        )
+      ).toFixed(TYPES[sensor.type].decimals)
+    );
+
+    sensor.updated = new Date().toISOString();
+  });
+
+  const now = new Date();
+  store.lastUpdated = now;
+
+  // HISTORISCHE GEGEVENS BIJWERKEN
+
+  Object.keys(TYPES).forEach(type => {
+    const values = store.sensors
+      .filter(sensor =>
+        sensor.online && sensor.type === type
+      )
+      .map(sensor => sensor.value);
+
+    if (values.length) {
+      const average =
+        values.reduce((a, b) => a + b, 0) /
+        values.length;
+
+      store.history[type].push({
+        time: now.toISOString(),
+        value: Number(
+          average.toFixed(TYPES[type].decimals)
+        )
+      });
+
+      store.history[type] =
+        store.history[type].slice(-48);
+
+      // HISTORIE PER ZONE
+
+      Object.keys(store.zones).forEach(zone => {
+        const zoneValues = store.sensors
+          .filter(sensor =>
+            sensor.online &&
+            sensor.type === type &&
+            sensor.zone === zone
+          )
+          .map(sensor => sensor.value);
+
+        if (!zoneValues.length) return;
+
+        const zoneAverage =
+          zoneValues.reduce((a, b) => a + b, 0) /
+          zoneValues.length;
+
+        store.historyByZone[zone] ||= {};
+        store.historyByZone[zone][type] ||= [];
+
+        store.historyByZone[zone][type].push({
+          time: now.toISOString(),
+          value: Number(
+            zoneAverage.toFixed(TYPES[type].decimals)
+          )
+        });
+
+        store.historyByZone[zone][type] =
+          store.historyByZone[zone][type].slice(-48);
+      });
+    }
+  });
+
+  persist();
+
+  const newAlerts = createAlerts();
+
+  if (store.soundAlerts && newAlerts > 0) {
+    playAlertTone();
+  }
+
+  render();
+  applySharedUi();
+
+  if (!silent) {
+    notify(
+      "Demo-metingen bijgewerkt. Er zijn geen echte sensoren verbonden."
+    );
+  }
+}
+
+// ========================================
+// PAGINA INITIALISEREN
+// ========================================
+
+document.addEventListener("DOMContentLoaded", () => {
+  pageStart();
+
+  // Dropdown vullen met beschikbare zones.
+  fillZoneFilter();
+
+  // Zonekaarten aanmaken.
+  renderZoneCards();
+
+  const params = new URLSearchParams(location.search);
+
+  if (params.has("status")) {
+    $("sensor-status-filter").value =
+      params.get("status");
+  }
+
+  // ANDERE ZONE SELECTEREN VIA DROPDOWN
+
+  $("zone-filter").addEventListener("change", () => {
+    selectZone($("zone-filter").value);
+  });
+
+  // TERUG NAAR HET ZONE-OVERZICHT
+
+  $("back-to-zones").addEventListener("click", () => {
+    selectZone("all", true);
+  });
+
+  // SENSORSTATUS FILTEREN
+
+  $("sensor-status-filter").addEventListener(
+    "change",
+    render
+  );
+
+  // HANDMATIG VERNIEUWEN
+
+  $("refresh-sensors").addEventListener(
+    "click",
+    refresh
+  );
+
+  // EVENTUELE METRIC-KNOPPEN
+
+  document.querySelectorAll("[data-metric]").forEach(
+    button => button.addEventListener("click", () => {
+      store.metric = button.dataset.metric;
+
+      document.querySelectorAll("[data-metric]").forEach(
+        item => {
+          item.classList.toggle(
+            "active",
+            item === button
+          );
+        }
+      );
+
+      drawChart();
+    })
+  );
+
+  // EERSTE WEERGAVE
+
+  render();
+
+  // AUTOMATISCH VERNIEUWEN
+
+  const interval =
+    store.refreshInterval === "manual"
+      ? 0
+      : Number(store.refreshInterval) * 1000;
+
+  if (interval > 0 && Number.isFinite(interval)) {
+    window.setInterval(() => refresh(true), interval);
+  }
+});
