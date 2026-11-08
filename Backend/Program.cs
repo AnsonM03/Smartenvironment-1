@@ -1,4 +1,8 @@
+using Backend.Data;
+using Backend.Features.SmartEnvironment;
+using Backend.Features.SmartEnvironment.Services;
 using Backend.Features.UrbanSense;
+using Microsoft.EntityFrameworkCore;
 
 DotNetEnv.Env.Load();
 
@@ -6,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 var baseUrl = builder.Configuration["URBAN_SENSE_BASE_URL"];
 var apiKey = builder.Configuration["URBAN_SENSE_API_KEY"];
+var connectionString = builder.Configuration["DB_CONNECTION"];
 
 if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var apiUri)
     || apiUri.Scheme != "https"
@@ -14,6 +19,10 @@ if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var apiUri)
     throw new InvalidOperationException(
         "Stel URBAN_SENSE_BASE_URL (https) en URBAN_SENSE_API_KEY in.");
 }
+
+// Verbinding met PostgreSQL Database
+builder.Services.AddDbContext<SmartEnvContext>(options =>
+    options.UseNpgsql(connectionString));
 
 // Verbinding met de externe sensor-API.
 builder.Services.AddHttpClient("UrbanSense", client =>
@@ -29,6 +38,9 @@ builder.Services.AddHttpClient("UrbanSense", client =>
 
 //Registreer de UrbanSense-services voor dependency injection.
 builder.Services.AddScoped<IUrbanServices, UrbanServices>();
+
+//Registreer de SmartEnviroment-services voor dependency injection.
+builder.Services.AddScoped<IMetingService, MetingService>();
 
 // Pas dit adres aan als je frontend op een andere poort draait.
 builder.Services.AddCors(options =>
@@ -52,5 +64,6 @@ app.MapGet("/", () => Results.Ok(new
 }));
 
 app.MapUrbanEndpoints();
+app.MapSmartEnvEndpoints();
 app.Run();
 
