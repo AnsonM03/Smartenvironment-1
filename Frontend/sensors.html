@@ -11,6 +11,8 @@
 </head>
 
 <body data-theme="dark">
+
+    <!-- NAVIGATIE -->
     <header class="topbar">
         <nav class="navbar navbar-expand-lg" aria-label="Hoofdnavigatie">
             <div class="container-fluid px-3 px-md-5">
@@ -50,6 +52,7 @@
                             <option value="admin">Liam — Beheerder</option>
                             <option value="user">Sanne — Gebruiker</option>
                         </select>
+
                     </div>
                 </div>
             </div>
@@ -57,6 +60,7 @@
     </header>
 
     <main class="container container-main page">
+
         <a class="back" href="index.html">← Dashboard</a>
 
         <!-- PAGINATITEL -->
@@ -87,13 +91,13 @@
                 <span class="hint" id="zone-count"></span>
             </div>
 
-            <!-- KAARTEN WORDEN DOOR JAVASCRIPT TOEGEVOEGD -->
             <div id="zone-grid" class="zone-grid"
                 aria-label="Beschikbare zones"></div>
 
             <p id="zones-empty" class="hint mt-3" hidden>
                 Er zijn nog geen zones ingesteld.
             </p>
+
         </section>
 
         <!-- SENSORGEGEVENS VAN GESELECTEERDE ZONE -->
@@ -146,15 +150,17 @@
 
             </div>
 
-            <!-- HISTORISCHE GRAFIEKEN -->
+            <!-- INTERACTIEVE HISTORISCHE GRAFIEK -->
             <div class="panel mb-4">
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+
                     <div>
-                        <h2>Historisch zone-overzicht</h2>
+                        <h2>Historische metingen</h2>
                         <p class="hint mb-0">
-                            Bekijk de drie meetwaarden van één zone.
-                            Beweeg over een punt voor de exacte meting.
+                            Kies een meetwaarde en bekijk de historische
+                            ontwikkeling. Beweeg over een meetpunt of klik
+                            erop voor de exacte datum, tijd en waarde.
                         </p>
                     </div>
 
@@ -169,17 +175,25 @@
                             <option value="Zuid">Zone Zuid</option>
                         </select>
                     </div>
+
                 </div>
 
+                <!--
+                    sensors.js voegt hier zelf de keuzelijst
+                    voor temperatuur, luchtvochtigheid en luchtdruk toe.
+                -->
                 <div class="chart-wrap" aria-live="polite"></div>
 
+                <!-- TOOLTIP BIJ EEN MEETPUNT -->
                 <div class="chart-tooltip" id="chart-tooltip"
                     role="status" aria-hidden="true"></div>
 
+                <!-- DETAILS VAN GESELECTEERD MEETPUNT -->
                 <div class="chart-detail" id="chart-detail"
                     aria-live="polite">
-                    Selecteer een meetpunt.
+                    Selecteer een meetpunt om de details te bekijken.
                 </div>
+
             </div>
 
             <!-- SENSOROVERZICHT -->
@@ -216,6 +230,7 @@
                             class="btn btn-green">
                             Vernieuwen
                         </button>
+
                     </div>
                 </div>
 
@@ -240,16 +255,18 @@
                         </thead>
 
                         <tbody id="sensor-rows"></tbody>
+
                     </table>
                 </div>
 
-                <p id="sensor-empty" class="hint mt-3 mb-0"
-                    hidden>
+                <p id="sensor-empty" class="hint mt-3 mb-0" hidden>
                     Geen sensoren gevonden.
                 </p>
 
             </div>
+
         </section>
+
     </main>
 
     <!-- FOOTER -->

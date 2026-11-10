@@ -1,4 +1,3 @@
-
 import {
   store,
   TYPES,
@@ -42,11 +41,6 @@ function fillZoneFilter() {
 // AFBEELDINGSPAD PER ZONE
 // ========================================
 
-// Voorbeelden:
-// Noord -> img/zone-noord.png
-// Zuid -> img/zone-zuid.png
-// Kas A -> img/zone-kas-a.png
-
 function zoneImagePath(zone) {
   const slug = zone
     .normalize("NFD")
@@ -79,15 +73,12 @@ function renderZoneCards() {
     button.type = "button";
     button.className = "zone-card";
     button.dataset.zone = zone;
-
     button.setAttribute("aria-controls", "zone-data-section");
     button.setAttribute("aria-pressed", "false");
     button.setAttribute(
       "aria-label",
       `Bekijk sensordata van Zone ${zone}`
     );
-
-    // AFBEELDING
 
     const imageWrap = document.createElement("span");
     imageWrap.className = "zone-card-media";
@@ -98,12 +89,9 @@ function renderZoneCards() {
     image.alt = `Plattegrond van Zone ${zone}`;
     image.loading = "lazy";
 
-    // FALLBACK ALS AFBEELDING ONTBREEKT
-
     const missingImage = document.createElement("span");
     missingImage.className = "zone-card-placeholder";
-    missingImage.textContent =
-      "Nog geen plattegrond beschikbaar";
+    missingImage.textContent = "Nog geen plattegrond beschikbaar";
     missingImage.hidden = true;
 
     image.addEventListener("error", () => {
@@ -112,8 +100,6 @@ function renderZoneCards() {
     });
 
     imageWrap.append(image, missingImage);
-
-    // INFORMATIE ONDER DE AFBEELDING
 
     const body = document.createElement("span");
     body.className = "zone-card-body";
@@ -136,8 +122,6 @@ function renderZoneCards() {
     body.append(title, subtitle, arrow);
     button.append(imageWrap, body);
 
-    // ZONE OPENEN WANNEER JE EROP KLIKT
-
     button.addEventListener("click", () => {
       selectZone(zone, true);
     });
@@ -153,17 +137,12 @@ function renderZoneCards() {
 function syncZoneDetails() {
   const zone = $("zone-filter").value;
 
-  // Zonder geselecteerde zone is alleen
-  // het overzicht met zonekaarten zichtbaar.
-
   $("zone-data-section").hidden = zone === "all";
 
   $("zone-detail-title").textContent =
     zone === "all"
       ? "Gegevens van de geselecteerde zone"
       : `Sensordata — Zone ${zone}`;
-
-  // Markeer de gekozen zonekaart.
 
   document.querySelectorAll(".zone-card").forEach(card => {
     const active = card.dataset.zone === zone;
@@ -184,8 +163,6 @@ function selectZone(zone, scrollToDetails = false) {
     zone === "all" || Object.hasOwn(store.zones, zone)
       ? zone
       : "all";
-
-  // Alle sensorwaarden en grafieken vernieuwen.
 
   render();
 
@@ -216,8 +193,6 @@ function render() {
 
   syncZoneDetails();
 
-  // GEMIDDELDE SENSORWAARDEN
-
   Object.keys(TYPES).forEach(type => {
     const values = store.sensors.filter(sensor =>
       sensor.online &&
@@ -234,12 +209,8 @@ function render() {
       : "—";
   });
 
-  // LAATSTE UPDATE
-
   $("last-updated").textContent =
     store.lastUpdated.toLocaleString("nl-NL");
-
-  // SENSOROVERZICHT
 
   const target = $("sensor-rows");
   target.replaceChildren();
@@ -267,23 +238,16 @@ function render() {
       )
     );
 
-    // STATUS
-
     const statusCell = document.createElement("td");
     statusCell.append(tag(STATUS[state][0], state));
 
-    // VERBINDING
-
     const connection = document.createElement("td");
-
     connection.append(
       tag(
         sensor.online ? "Online" : "Offline",
         sensor.online ? "good" : "offline"
       )
     );
-
-    // LAATSTE METING
 
     const updated = sensor.online
       ? new Date(sensor.updated).toLocaleTimeString("nl-NL", {
@@ -292,12 +256,7 @@ function render() {
         })
       : "Geen actuele data";
 
-    row.append(
-      statusCell,
-      connection,
-      td(updated)
-    );
-
+    row.append(statusCell, connection, td(updated));
     target.append(row);
   });
 
@@ -305,24 +264,185 @@ function render() {
 }
 
 // ========================================
-// HISTORISCHE GRAFIEKEN
+// GRAFIEKKEUZE AANMAKEN
+// ========================================
+
+
+function setupChartControls() {
+    const chartWrap = document.querySelector(".chart-wrap");
+
+    if (!chartWrap) return;
+
+    let controls = document.getElementById("chart-controls");
+
+    if (!controls) {
+        controls = document.createElement("div");
+        controls.id = "chart-controls";
+        controls.className = "chart-metric-controls";
+
+        chartWrap.parentNode.insertBefore(controls, chartWrap);
+    }
+
+    const metricLabels = {
+        temperature: "Temperatuur",
+        humidity: "Luchtvochtigheid",
+        pressure: "Luchtdruk"
+    };
+
+    if (!TYPES[store.metric]) {
+        store.metric = "temperature";
+    }
+
+    controls.innerHTML = "";
+
+    Object.keys(TYPES).forEach(metric => {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "metric-button";
+        button.dataset.metric = metric;
+        button.textContent = metricLabels[metric] || metric;
+
+        button.setAttribute(
+            "aria-pressed",
+            String(store.metric === metric)
+        );
+
+        if (store.metric === metric) {
+            button.classList.add("active");
+        }
+
+        button.addEventListener("click", () => {
+            store.metric = metric;
+
+            controls.querySelectorAll(".metric-button").forEach(btn => {
+                const selected = btn.dataset.metric === metric;
+
+                btn.classList.toggle("active", selected);
+                btn.setAttribute("aria-pressed", String(selected));
+            });
+
+            drawChart();
+        });
+
+        controls.appendChild(button);
+    });
+}
+
+
+function syncMetricButtons() {
+  document.querySelectorAll("[data-metric]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.metric === store.metric
+    );
+  });
+
+  const select = $("chart-metric-select");
+
+  if (select && Object.hasOwn(TYPES, store.metric)) {
+    select.value = store.metric;
+  }
+}
+
+// ========================================
+// INTERACTIEVE HISTORISCHE GRAFIEK
 // ========================================
 
 function drawChart() {
   const selectedZone = $("zone-filter").value;
-
-  const zones =
-    selectedZone === "all"
-      ? ["all"]
-      : [selectedZone];
+  const selectedMetric = store.metric;
 
   const wrap = document.querySelector(".chart-wrap");
   const tooltip = $("chart-tooltip");
+  const detailElement = $("chart-detail");
+
+  if (!wrap || !tooltip || !detailElement) return;
+  if (!TYPES[selectedMetric]) return;
 
   wrap.replaceChildren();
-
   tooltip.setAttribute("aria-hidden", "true");
-  tooltip.textContent = "";
+  tooltip.replaceChildren();
+  tooltip.classList.remove("chart-tooltip-visible");
+
+  const spec = TYPES[selectedMetric];
+
+  const history =
+    selectedZone === "all"
+      ? store.history[selectedMetric]
+      : store.historyByZone[selectedZone]?.[selectedMetric];
+
+  const points = (history || []).slice(-24);
+
+  const section = document.createElement("section");
+  section.className = "zone-chart";
+
+  const heading = document.createElement("div");
+  heading.className = "zone-chart-heading";
+
+  const title = document.createElement("h3");
+  title.textContent =
+    selectedZone === "all"
+      ? `Gemiddelde ${spec.label.toLowerCase()}`
+      : `${spec.label} — Zone ${selectedZone}`;
+
+  const hint = document.createElement("span");
+  hint.className = "hint";
+  hint.textContent = "Laatste historische metingen";
+
+  heading.append(title, hint);
+  section.append(heading);
+  wrap.append(section);
+
+  if (!points.length) {
+    const empty = document.createElement("p");
+    empty.className = "chart-empty";
+    empty.textContent = "Nog geen historische metingen beschikbaar.";
+    section.append(empty);
+
+    detailElement.textContent =
+      "Er zijn nog geen historische metingen voor deze selectie.";
+    return;
+  }
+
+  const card = document.createElement("article");
+  card.className = "metric-chart";
+
+  const metricTitle = document.createElement("div");
+  metricTitle.className = "metric-chart-title";
+
+  const metricName = document.createElement("strong");
+  metricName.textContent = spec.label;
+
+  const unit = document.createElement("span");
+  unit.className = "hint";
+  unit.textContent = spec.unit;
+
+  metricTitle.append(metricName, unit);
+
+  const svg = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "svg"
+  );
+
+  const ns = "http://www.w3.org/2000/svg";
+  const isMobile = window.matchMedia(
+    "(max-width: 767.98px)"
+  ).matches;
+
+  const width = isMobile ? 520 : 900;
+  const height = isMobile ? 290 : 340;
+
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute(
+    "aria-label",
+    `Historische ${spec.label.toLowerCase()}metingen`
+  );
+  svg.classList.add("history-chart");
+
+  card.append(metricTitle, svg);
+  section.append(card);
 
   const css = getComputedStyle(document.body);
 
@@ -332,416 +452,394 @@ function drawChart() {
     danger: css.getPropertyValue("--danger").trim() || "#b13f35"
   };
 
-  const ns = "http://www.w3.org/2000/svg";
-  let rendered = 0;
-
-  zones.forEach(zone => {
-    const section = document.createElement("section");
-    section.className = "zone-chart";
-
-    section.innerHTML = `
-      <div class="zone-chart-heading">
-        <h3>${zone === "all" ? "Alle zones" : `Zone ${zone}`}</h3>
-        <span class="hint">laatste 24 uur</span>
-      </div>
-    `;
-
-    // LEGENDA
-
-    const legend = document.createElement("div");
-    legend.className = "chart-legend";
-
-    legend.innerHTML = `
-      <span><i class="legend-swatch legend-good"></i>Optimaal</span>
-      <span><i class="legend-swatch legend-warning"></i>Waarschuwing</span>
-      <span><i class="legend-swatch legend-danger"></i>Gevaar</span>
-      <span><i class="legend-swatch legend-threshold"></i>Bovengrens</span>
-    `;
-
-    const chartGrid = document.createElement("div");
-    chartGrid.className = "metric-chart-grid";
-
-    section.append(legend, chartGrid);
-    wrap.append(section);
-
-    const isMobile = window.matchMedia(
-      "(max-width: 767.98px)"
-    ).matches;
-
-    const width = isMobile ? 520 : 900;
-    const height = isMobile ? 255 : 290;
-
-    let zoneRendered = false;
-
-    Object.keys(TYPES).forEach(type => {
-      const spec = TYPES[type];
-
-      const history =
-        zone === "all"
-          ? store.history[type]
-          : store.historyByZone[zone]?.[type];
-
-      const points = (history || []).slice(-24);
-
-      if (!points.length) return;
-
-      zoneRendered = true;
-      rendered += 1;
-
-      // GRAFIEKKAART
-
-      const card = document.createElement("article");
-      card.className = "metric-chart";
-
-      card.innerHTML = `
-        <div class="metric-chart-title">
-          <strong>${spec.label}</strong>
-          <span class="hint">${spec.unit}</span>
-        </div>
-      `;
-
-      const svg = document.createElementNS(ns, "svg");
-
-      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-      svg.setAttribute("role", "img");
-      svg.setAttribute(
-        "aria-label",
-        `${spec.label} historische grafiek voor ${
-          zone === "all" ? "alle zones" : `zone ${zone}`
-        }`
-      );
-
-      svg.classList.add("history-chart");
-
-      card.append(svg);
-      chartGrid.append(card);
-
-      // GRENSWAARDEN
-
-      const values = points.map(point => point.value);
-
-      const limits =
-        zone === "all"
-          ? [
-              0,
-              0,
-              100,
-              type === "temperature"
-                ? 33
-                : type === "humidity"
-                  ? 92
-                  : 1070
-            ]
-          : store.zones[zone]?.limits?.[type] ||
-            [0, 0, 100, 110];
-
-      const dangerHigh = limits[3];
-
-      let min = Math.min(...values, dangerHigh);
-      let max = Math.max(...values, dangerHigh);
-
-      const spread =
-        max - min || (type === "pressure" ? 4 : 2);
-
-      min -= spread * .18;
-      max += spread * .18;
-
-      // AFMETINGEN VAN DE GRAFIEK
-
-      const pad = isMobile
-        ? { left: 62, right: 18, top: 30, bottom: 54 }
-        : { left: 66, right: 22, top: 25, bottom: 43 };
-
-      const labelSize = isMobile ? 13 : 11;
-
-      const px = i =>
-        pad.left +
-        i * (width - pad.left - pad.right) /
-        Math.max(points.length - 1, 1);
-
-      const py = value =>
-        pad.top +
-        (max - value) / (max - min) *
-        (height - pad.top - pad.bottom);
-
-      // SVG ELEMENT MAKEN
-
-      const node = (name, attrs = {}, text = "") => {
-        const el = document.createElementNS(ns, name);
-
-        Object.entries(attrs).forEach(([key, value]) => {
-          el.setAttribute(key, String(value));
-        });
-
-        if (text !== "") el.textContent = text;
-
-        svg.append(el);
-        return el;
-      };
-
-      const muted =
-        css.getPropertyValue("--muted").trim() || "#aab4af";
-
-      const edge =
-        css.getPropertyValue("--edge").trim() || "#405047";
-
-      const surface =
-        css.getPropertyValue("--surface").trim() || "#202820";
-
-      // HORIZONTALE RASTERLIJNEN
-
-      for (let i = 0; i < 5; i++) {
-        const value = max - i * (max - min) / 4;
-        const y = py(value);
-
-        node("line", {
-          x1: pad.left,
-          y1: y,
-          x2: width - pad.right,
-          y2: y,
-          stroke: edge,
-          "stroke-width": 1
-        });
-
-        node(
-          "text",
-          {
-            x: pad.left - 10,
-            y: y + 4,
-            fill: muted,
-            "font-size": labelSize,
-            "text-anchor": "end"
-          },
-          fmt(value, spec.decimals)
-        );
-      }
-
-      // BOVENGRENS
-
-      node("line", {
-        x1: pad.left,
-        y1: py(dangerHigh),
-        x2: width - pad.right,
-        y2: py(dangerHigh),
-        stroke: colors.danger,
-        "stroke-width": 2,
-        "stroke-dasharray": "6 5"
-      });
-
-      node(
-        "text",
-        {
-          x: width - pad.right,
-          y: py(dangerHigh) - 9,
-          fill: colors.danger,
-          "font-size": isMobile ? 12 : 11,
-          "text-anchor": "end"
-        },
-        `bovengrens ${fmt(dangerHigh, spec.decimals)} ${spec.unit}`
-      );
-
-      // VLAK ONDER DE GRAFIEK
-
-      node("polygon", {
-        points:
-          `${pad.left},${height - pad.bottom} ` +
-          points
-            .map((point, i) => `${px(i)},${py(point.value)}`)
-            .join(" ") +
-          ` ${px(points.length - 1)},${height - pad.bottom}`,
-        fill: spec.color,
-        "fill-opacity": .1
-      });
-
-      // LIJNEN TUSSEN MEETPUNTEN
-
-      points.slice(1).forEach((point, i) => {
-        const previous = points[i];
-
-        const state = sensorState({
-          online: true,
-          value: point.value,
-          updated: new Date().toISOString(),
-          zone:
-            zone === "all"
-              ? Object.keys(store.zones)[0]
-              : zone,
-          type
-        });
-
-        node("line", {
-          x1: px(i),
-          y1: py(previous.value),
-          x2: px(i + 1),
-          y2: py(point.value),
-          stroke: colors[state] || colors.good,
-          "stroke-width": 3,
-          "stroke-linecap": "round"
-        });
-      });
-
-      // TIJDSTIPPEN ONDERAAN
-
-      [
-        0,
-        Math.floor((points.length - 1) / 2),
-        points.length - 1
-      ].forEach(i => {
-        const date = new Date(points[i].time);
-
-        node(
-          "text",
-          {
-            x: px(i),
-            y: height - 16,
-            fill: muted,
-            "font-size": labelSize,
-            "text-anchor":
-              i === 0
-                ? "start"
-                : i === points.length - 1
-                  ? "end"
-                  : "middle"
-          },
-          date.toLocaleTimeString("nl-NL", {
-            hour: "2-digit",
-            minute: "2-digit"
-          })
-        );
-      });
-
-      // MEETPUNTEN MET TOOLTIPS
-
-      points.forEach((point, i) => {
-        const statusZone =
-          zone === "all"
-            ? Object.keys(store.zones)[0]
-            : zone;
-
-        const state = sensorState({
-          online: true,
-          value: point.value,
-          updated: new Date().toISOString(),
-          zone: statusZone,
-          type
-        });
-
-        const circle = node("circle", {
-          cx: px(i),
-          cy: py(point.value),
-          r: 4.5,
-          fill: colors[state] || colors.good,
-          stroke: surface,
-          "stroke-width": 2,
-          tabindex: 0,
-          role: "button",
-          "aria-label":
-            `${zone === "all" ? "Alle zones" : `Zone ${zone}`}, ` +
-            `${spec.label}, ` +
-            `${new Date(point.time).toLocaleString("nl-NL")}: ` +
-            `${fmt(point.value, spec.decimals)} ${spec.unit}, ` +
-            `${STATUS[state][0]}`
-        });
-
-        // DETAIL VAN GESELECTEERD MEETPUNT
-
-        const detail = () => {
-          const date = new Date(point.time);
-
-          const zoneLabel =
-            zone === "all" ? "Alle zones" : `Zone ${zone}`;
-
-          const dateLabel = date.toLocaleString("nl-NL", {
-            weekday: "short",
-            day: "2-digit",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit"
-          });
-
-          $("chart-detail").textContent =
-            `${zoneLabel} | ${dateLabel} | ` +
-            `${spec.label}: ${fmt(point.value, spec.decimals)} ` +
-            `${spec.unit} | ${STATUS[state][0]}`;
-
-          tooltip.innerHTML = `
-            <strong>${zoneLabel} | ${spec.label}</strong>
-            <span>${dateLabel}</span>
-            <span class="chart-tooltip-value">
-              ${fmt(point.value, spec.decimals)} ${spec.unit}
-              | ${STATUS[state][0]}
-            </span>
-          `;
-
-          tooltip.setAttribute("aria-hidden", "false");
-
-          const anchor = circle.getBoundingClientRect();
-          const tip = tooltip.getBoundingClientRect();
-          const gap = 10;
-
-          const left = Math.max(
-            8,
-            Math.min(
-              window.innerWidth - tip.width - 8,
-              anchor.left + anchor.width / 2 - tip.width / 2
-            )
-          );
-
-          const above =
-            anchor.top - tip.height - gap >= 8;
-
-          const top = above
-            ? anchor.top - tip.height - gap
-            : Math.min(
-                window.innerHeight - tip.height - 8,
-                anchor.bottom + gap
-              );
-
-          tooltip.style.left = `${left}px`;
-          tooltip.style.top = `${Math.max(8, top)}px`;
-        };
-
-        const hide = () => {
-          if (document.activeElement !== circle) {
-            tooltip.setAttribute("aria-hidden", "true");
-          }
-        };
-
-        circle.addEventListener("mouseenter", detail);
-        circle.addEventListener("mouseleave", hide);
-
-        circle.addEventListener("focus", () => {
-          circle.scrollIntoView({
-            block: "center",
-            inline: "nearest"
-          });
-          detail();
-        });
-
-        circle.addEventListener("blur", hide);
-        circle.addEventListener("click", detail);
-
-        circle.addEventListener("keydown", event => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            detail();
-          }
-        });
-      });
+  const muted =
+    css.getPropertyValue("--muted").trim() || "#aab4af";
+
+  const edge =
+    css.getPropertyValue("--edge").trim() || "#405047";
+
+  const surface =
+    css.getPropertyValue("--surface").trim() || "#202820";
+
+  const limits =
+    selectedZone === "all"
+      ? [
+          0,
+          0,
+          100,
+          selectedMetric === "temperature"
+            ? 33
+            : selectedMetric === "humidity"
+              ? 92
+              : 1070
+        ]
+      : store.zones[selectedZone]?.limits?.[selectedMetric] ||
+        [0, 0, 100, 110];
+
+  const dangerHigh = limits[3];
+  const values = points.map(point => Number(point.value));
+
+  let min = Math.min(...values, dangerHigh);
+  let max = Math.max(...values, dangerHigh);
+
+  const spread =
+    max - min || (selectedMetric === "pressure" ? 4 : 2);
+
+  min -= spread * 0.18;
+  max += spread * 0.18;
+
+  const pad = isMobile
+    ? { left: 68, right: 20, top: 45, bottom: 55 }
+    : { left: 75, right: 28, top: 45, bottom: 50 };
+
+  const px = index =>
+    pad.left +
+    index *
+      (width - pad.left - pad.right) /
+      Math.max(points.length - 1, 1);
+
+  const py = value =>
+    pad.top +
+    ((max - value) / (max - min)) *
+      (height - pad.top - pad.bottom);
+
+  const node = (name, attrs = {}, text = "") => {
+    const element = document.createElementNS(ns, name);
+
+    Object.entries(attrs).forEach(([key, value]) => {
+      element.setAttribute(key, String(value));
     });
 
-    if (!zoneRendered) {
-      section.remove();
-    }
+    if (text !== "") element.textContent = text;
+
+    svg.append(element);
+    return element;
+  };
+
+  // HORIZONTALE RASTERLIJNEN
+
+  for (let i = 0; i < 5; i++) {
+    const value = max - (i * (max - min)) / 4;
+    const y = py(value);
+
+    node("line", {
+      x1: pad.left,
+      y1: y,
+      x2: width - pad.right,
+      y2: y,
+      stroke: edge,
+      "stroke-width": 1
+    });
+
+    node(
+      "text",
+      {
+        x: pad.left - 10,
+        y: y + 4,
+        fill: muted,
+        "font-size": isMobile ? 13 : 12,
+        "text-anchor": "end"
+      },
+      fmt(value, spec.decimals)
+    );
+  }
+
+  // BOVENGRENS
+
+  node("line", {
+    x1: pad.left,
+    y1: py(dangerHigh),
+    x2: width - pad.right,
+    y2: py(dangerHigh),
+    stroke: colors.danger,
+    "stroke-width": 2,
+    "stroke-dasharray": "6 5"
   });
 
-  $("chart-detail").textContent = rendered
-    ? `Historische metingen | ${
-        selectedZone === "all"
-          ? "alle zones"
-          : `Zone ${selectedZone}`
-      } | gesimuleerde demo-data`
-    : "Nog geen historische demo-metingen.";
+  node(
+    "text",
+    {
+      x: width - pad.right,
+      y: py(dangerHigh) - 10,
+      fill: colors.danger,
+      "font-size": isMobile ? 12 : 11,
+      "text-anchor": "end"
+    },
+    `Bovengrens ${fmt(dangerHigh, spec.decimals)} ${spec.unit}`
+  );
+
+  // VLAK ONDER DE GRAFIEKLIJN
+
+  node("polygon", {
+    points:
+      `${px(0)},${height - pad.bottom} ` +
+      points
+        .map((point, index) => `${px(index)},${py(point.value)}`)
+        .join(" ") +
+      ` ${px(points.length - 1)},${height - pad.bottom}`,
+    fill: spec.color,
+    "fill-opacity": 0.12
+  });
+
+  // STATUS VAN HISTORISCHE METING BEPALEN
+
+  const getPointStatus = point => {
+    const statusZone =
+      selectedZone === "all"
+        ? Object.keys(store.zones)[0]
+        : selectedZone;
+
+    if (!statusZone || !store.zones[statusZone]) {
+      return "good";
+    }
+
+    return sensorState({
+      online: true,
+      value: point.value,
+      updated: new Date().toISOString(),
+      zone: statusZone,
+      type: selectedMetric
+    });
+  };
+
+  // LIJNSEGMENTEN
+
+  points.slice(1).forEach((point, index) => {
+    const previous = points[index];
+    const state = getPointStatus(point);
+
+    node("line", {
+      x1: px(index),
+      y1: py(previous.value),
+      x2: px(index + 1),
+      y2: py(point.value),
+      stroke: colors[state] || colors.good,
+      "stroke-width": 3,
+      "stroke-linecap": "round"
+    });
+  });
+
+  // TIJDLABELS OP DE HORIZONTALE AS
+
+  const timeIndexes = [...new Set([
+    0,
+    Math.floor((points.length - 1) / 2),
+    points.length - 1
+  ])];
+
+  timeIndexes.forEach(index => {
+    const date = new Date(points[index].time);
+
+    node(
+      "text",
+      {
+        x: px(index),
+        y: height - 16,
+        fill: muted,
+        "font-size": isMobile ? 13 : 12,
+        "text-anchor":
+          index === 0
+            ? "start"
+            : index === points.length - 1
+              ? "end"
+              : "middle"
+      },
+      date.toLocaleTimeString("nl-NL", {
+        hour: "2-digit",
+        minute: "2-digit"
+      })
+    );
+  });
+
+  // TOOLTIP VASTZETTEN OF LOSMAKEN
+
+  let pinnedCircle = null;
+
+  const hideTooltip = () => {
+    tooltip.setAttribute("aria-hidden", "true");
+    tooltip.classList.remove("chart-tooltip-visible");
+  };
+
+  const showTooltip = (point, circle, state) => {
+    const date = new Date(point.time);
+
+    const zoneLabel =
+      selectedZone === "all"
+        ? "Alle zones"
+        : `Zone ${selectedZone}`;
+
+    const dateLabel = date.toLocaleString("nl-NL", {
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      year: "numeric"
+    });
+
+    const timeLabel = date.toLocaleTimeString("nl-NL", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+
+    tooltip.replaceChildren();
+
+    const tooltipTitle = document.createElement("strong");
+    tooltipTitle.textContent = `${zoneLabel} · ${spec.label}`;
+
+    const tooltipDate = document.createElement("span");
+    tooltipDate.textContent = dateLabel;
+
+    const tooltipTime = document.createElement("span");
+    tooltipTime.className = "chart-tooltip-time";
+    tooltipTime.textContent = `Tijdstip: ${timeLabel}`;
+
+    const tooltipValue = document.createElement("span");
+    tooltipValue.className = "chart-tooltip-value";
+    tooltipValue.textContent =
+      `${fmt(point.value, spec.decimals)} ${spec.unit}`;
+
+    const tooltipStatus = document.createElement("span");
+    tooltipStatus.className = "chart-tooltip-status";
+    tooltipStatus.textContent = STATUS[state]?.[0] || "Onbekend";
+
+    tooltip.append(
+      tooltipTitle,
+      tooltipDate,
+      tooltipTime,
+      tooltipValue,
+      tooltipStatus
+    );
+
+    tooltip.setAttribute("aria-hidden", "false");
+    tooltip.classList.add("chart-tooltip-visible");
+
+    detailElement.textContent =
+      `${zoneLabel} | ${dateLabel} ${timeLabel} | ` +
+      `${spec.label}: ${fmt(point.value, spec.decimals)} ${spec.unit} | ` +
+      `${STATUS[state]?.[0] || "Onbekend"}`;
+
+    const anchor = circle.getBoundingClientRect();
+    const tip = tooltip.getBoundingClientRect();
+    const gap = 10;
+
+    let left = anchor.left + anchor.width / 2 - tip.width / 2;
+    left = Math.max(
+      8,
+      Math.min(window.innerWidth - tip.width - 8, left)
+    );
+
+    const canPlaceAbove = anchor.top - tip.height - gap >= 8;
+
+    let top = canPlaceAbove
+      ? anchor.top - tip.height - gap
+      : anchor.bottom + gap;
+
+    top = Math.max(
+      8,
+      Math.min(window.innerHeight - tip.height - 8, top)
+    );
+
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
+  };
+
+  // MEETPUNTEN MET HOVER-, KLIK- EN TOETSENBORDBEDIENING
+
+  points.forEach((point, index) => {
+    const state = getPointStatus(point);
+
+    const circle = node("circle", {
+      cx: px(index),
+      cy: py(point.value),
+      r: 5,
+      fill: colors[state] || colors.good,
+      stroke: surface,
+      "stroke-width": 2,
+      tabindex: 0,
+      role: "button",
+      "aria-label":
+        `${spec.label}: ${fmt(point.value, spec.decimals)} ${spec.unit}, ` +
+        `${new Date(point.time).toLocaleString("nl-NL")}, ` +
+        `${STATUS[state]?.[0] || "Onbekend"}`,
+      class: "chart-point"
+    });
+
+    // Groter raakvlak zodat de punten makkelijker te raken zijn
+    const hitArea = node("circle", {
+      cx: px(index),
+      cy: py(point.value),
+      r: 13,
+      fill: "transparent",
+      "pointer-events": "all",
+      tabindex: -1,
+      class: "chart-point-hitarea"
+    });
+
+    const activate = () => {
+      showTooltip(point, circle, state);
+    };
+
+    circle.addEventListener("mouseenter", () => {
+      if (!pinnedCircle) activate();
+    });
+
+    circle.addEventListener("mouseleave", () => {
+      if (!pinnedCircle) hideTooltip();
+    });
+
+    hitArea.addEventListener("mouseenter", () => {
+      if (!pinnedCircle) activate();
+    });
+
+    hitArea.addEventListener("mouseleave", () => {
+      if (!pinnedCircle) hideTooltip();
+    });
+
+    circle.addEventListener("focus", activate);
+
+    circle.addEventListener("blur", () => {
+      if (!pinnedCircle) hideTooltip();
+    });
+
+    const togglePin = event => {
+      event.stopPropagation();
+
+      if (pinnedCircle === circle) {
+        pinnedCircle = null;
+        hideTooltip();
+      } else {
+        pinnedCircle = circle;
+        activate();
+      }
+    };
+
+    circle.addEventListener("click", togglePin);
+    hitArea.addEventListener("click", togglePin);
+
+    circle.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        togglePin(event);
+      }
+
+      if (event.key === "Escape") {
+        pinnedCircle = null;
+        hideTooltip();
+      }
+    });
+
+    hitArea.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        togglePin(event);
+      }
+    });
+  });
+
+  detailElement.textContent =
+    `Historische metingen | ${
+      selectedZone === "all" ? "alle zones" : `Zone ${selectedZone}`
+    } | ${points.length} meetpunten`;
 }
 
 // ========================================
@@ -785,7 +883,7 @@ function refresh(silent = false) {
 
     const delta =
       sensor.type === "temperature"
-        ? .9
+        ? 0.9
         : sensor.type === "humidity"
           ? 3
           : 1.5;
@@ -799,7 +897,7 @@ function refresh(silent = false) {
         low - 2,
         Math.min(
           high + 2,
-          sensor.value + (Math.random() - .5) * delta
+          sensor.value + (Math.random() - 0.5) * delta
         )
       ).toFixed(TYPES[sensor.type].decimals)
     );
@@ -821,8 +919,7 @@ function refresh(silent = false) {
 
     if (values.length) {
       const average =
-        values.reduce((a, b) => a + b, 0) /
-        values.length;
+        values.reduce((a, b) => a + b, 0) / values.length;
 
       store.history[type].push({
         time: now.toISOString(),
@@ -831,8 +928,7 @@ function refresh(silent = false) {
         )
       });
 
-      store.history[type] =
-        store.history[type].slice(-48);
+      store.history[type] = store.history[type].slice(-48);
 
       // HISTORIE PER ZONE
 
@@ -892,11 +988,9 @@ function refresh(silent = false) {
 document.addEventListener("DOMContentLoaded", () => {
   pageStart();
 
-  // Dropdown vullen met beschikbare zones.
   fillZoneFilter();
-
-  // Zonekaarten aanmaken.
   renderZoneCards();
+  setupChartControls();
 
   const params = new URLSearchParams(location.search);
 
@@ -905,56 +999,36 @@ document.addEventListener("DOMContentLoaded", () => {
       params.get("status");
   }
 
-  // ANDERE ZONE SELECTEREN VIA DROPDOWN
-
   $("zone-filter").addEventListener("change", () => {
     selectZone($("zone-filter").value);
   });
 
-  // TERUG NAAR HET ZONE-OVERZICHT
-
   $("back-to-zones").addEventListener("click", () => {
     selectZone("all", true);
   });
-
-  // SENSORSTATUS FILTEREN
 
   $("sensor-status-filter").addEventListener(
     "change",
     render
   );
 
-  // HANDMATIG VERNIEUWEN
-
   $("refresh-sensors").addEventListener(
     "click",
     refresh
   );
 
-  // EVENTUELE METRIC-KNOPPEN
+  // Eventuele bestaande metric-knoppen blijven ondersteund
+  document.querySelectorAll("[data-metric]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (!Object.hasOwn(TYPES, button.dataset.metric)) return;
 
-  document.querySelectorAll("[data-metric]").forEach(
-    button => button.addEventListener("click", () => {
       store.metric = button.dataset.metric;
-
-      document.querySelectorAll("[data-metric]").forEach(
-        item => {
-          item.classList.toggle(
-            "active",
-            item === button
-          );
-        }
-      );
-
+      syncMetricButtons();
       drawChart();
-    })
-  );
-
-  // EERSTE WEERGAVE
+    });
+  });
 
   render();
-
-  // AUTOMATISCH VERNIEUWEN
 
   const interval =
     store.refreshInterval === "manual"
