@@ -1,7 +1,6 @@
 using System;
-using Backend.Features.SmartEnvironment.Dtos;
 
-namespace Backend.Features.SmartEnvironment.Services
+namespace Backend.Features.Metingen
 {
     public interface IMetingService
     {
