@@ -1113,3 +1113,48 @@ hr {
     animation-duration: .01ms !important;
   }
 }
+
+/* US3.3: compact actiemenu (drie puntjes) in de sensortabel */
+.sensor-row-actions { text-align: center; white-space: nowrap; }
+.sensor-actions-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 26px;
+  line-height: 1;
+}
+.sensor-actions-trigger:hover,
+.sensor-actions-trigger[aria-expanded="true"] {
+  background: var(--surface-raised);
+  border-color: var(--accent);
+}
+.sensor-actions-popup {
+  position: fixed;
+  z-index: 1040;
+  min-width: 148px;
+  padding: 5px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+}
+.sensor-actions-item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.sensor-actions-item:hover,
+.sensor-actions-item:focus-visible { background: var(--surface-raised); }

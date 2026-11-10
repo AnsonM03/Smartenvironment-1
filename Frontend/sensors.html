@@ -261,6 +261,7 @@
                         <thead>
                             <tr>
                                 <th>Sensor</th>
+                                <th>Kas</th>
                                 <th>Zone</th>
                                 <th>Gewas</th>
                                 <th>Type</th>
@@ -268,6 +269,7 @@
                                 <th>Status</th>
                                 <th>Verbinding</th>
                                 <th>Bijgewerkt</th>
+                                <th>Acties</th>
                             </tr>
                         </thead>
 
@@ -289,6 +291,57 @@
         © <span id="year"></span>
         Smart Greenhouse · HBO-ICT prototype
     </footer>
+
+
+    <!-- US3.3: sensor bekijken en aanpassen (browserdemo) -->
+    <div class="modal fade" id="sensor-detail-modal" tabindex="-1" aria-labelledby="sensor-detail-title" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="sensor-detail-title">Sensor inzien</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Sluiten"></button>
+                </div>
+                <form id="sensor-edit-form">
+                    <div class="modal-body">
+                        <p class="hint" id="sensor-detail-hint"></p>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="sensor-edit-id">Sensoridentificatie</label>
+                                <input class="form-control" id="sensor-edit-id" required maxlength="50">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="sensor-edit-name">Sensornaam</label>
+                                <input class="form-control" id="sensor-edit-name" maxlength="40">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="sensor-edit-zone">Zone</label>
+                                <select class="form-select" id="sensor-edit-zone" required></select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="sensor-edit-greenhouse">Kas (volgt uit de zone)</label>
+                                <input class="form-control" id="sensor-edit-greenhouse" readonly aria-readonly="true">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="sensor-edit-x">Positie X op plattegrond (%)</label>
+                                <input class="form-control" id="sensor-edit-x" type="number" min="0" max="100" step="any" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="sensor-edit-y">Positie Y op plattegrond (%)</label>
+                                <input class="form-control" id="sensor-edit-y" type="number" min="0" max="100" step="any" required>
+                            </div>
+                            <div class="col-md-6"><span class="hint">Type sensor</span><div id="sensor-edit-type" class="fw-semibold"></div></div>
+                            <div class="col-md-6"><span class="hint">Laatste meetwaarde</span><div id="sensor-edit-value" class="fw-semibold"></div></div>
+                        </div>
+                        <p id="sensor-detail-error" class="text-danger fw-bold mt-3 mb-0" role="alert" aria-live="polite"></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Sluiten</button>
+                        <button type="submit" class="btn btn-green" id="sensor-detail-submit">Opslaan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <!-- TOASTMELDINGEN -->
     <div class="toast-container position-fixed bottom-0 end-0 p-3">
