@@ -42,35 +42,18 @@ function fillZoneFilter() {
 }
 
 // ========================================
-// AFBEELDINGSPAD PER ZONE
+// ISOMETRISCHE AFBEELDING PER ZONE
 // ========================================
-
-// Voorbeelden:
-// Noord -> img/zone-noord.png
-// Zuid -> img/zone-zuid.png
-// Kas A -> img/zone-kas-a.png
-
+// Alleen de isometrische weergave is zichtbaar. X/Y blijven de
+// opgeslagen posities waarmee sensoren op de illustratie worden geplaatst.
 function zoneImagePath(zone) {
-  const savedImage = store.zones[zone]?.mapImage;
-  if (savedImage) return savedImage;
-  if (!["Noord", "Zuid"].includes(zone)) return "";
-  const slug = zone
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-  return `img/zone-${slug}.png`;
+  return getIsometricScene(store.zones[zone])?.image || "";
 }
 
-// Experimentele kasillustraties voor Glazen kas en Foliekas.
-// Voor nauwkeurige plaatsing blijven de X/Y-coördinaten van de 2D-plattegrond leidend.
-let preferredMapView = "isometric";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function sensorMarkerDetails(sensor, element, detail) {
-  document.querySelectorAll(".sensor-marker.selected, .iso-sensor-pin.selected").forEach(node => node.classList.remove("selected"));
+  document.querySelectorAll(".iso-sensor-pin.selected").forEach(node => node.classList.remove("selected"));
   element.classList.add("selected");
   const type = TYPES[sensor.type];
   const status = sensorState(sensor);
@@ -148,77 +131,41 @@ function renderIsometricMarkers(zone, detail) {
   });
 }
 
-function showPreferredMapView(zone) {
-  const iso = $("sensor-iso-view");
-  const plan = $("sensor-map");
-  const isoBtn = $("map-view-isometric");
-  const planBtn = $("map-view-2d");
+function showIsometricScene(zone) {
   const scene = getIsometricScene(store.zones[zone]);
-  const isoActive = Boolean(scene) && preferredMapView === "isometric";
-  iso.hidden = !isoActive;
-  plan.hidden = isoActive;
-  isoBtn.disabled = !scene;
-  isoBtn.title = scene ? "" : "Er is nog geen isometrische conceptweergave voor deze kas";
-  isoBtn.setAttribute("aria-pressed", String(isoActive));
-  planBtn.setAttribute("aria-pressed", String(!isoActive));
-  if (scene) {
-    $("sensor-iso-image").setAttribute("href", scene.image);
-    iso.setAttribute("aria-label", `Isometrische ${scene.name}`);
-    $("sensor-iso-svg").setAttribute("aria-label", `${scene.name} met aanklikbare sensoren`);
+  const view = $("sensor-iso-view");
+  const missing = $("sensor-iso-placeholder");
+  const hint = $("map-view-hint");
+
+  view.hidden = !scene;
+  missing.hidden = Boolean(scene);
+
+  if (!scene) {
+    missing.textContent = "Voor deze zone is nog geen isometrische kas beschikbaar. Bekijk de sensoren in het sensoroverzicht hieronder.";
+    hint.textContent = "De sensorinformatie blijft beschikbaar via het sensoroverzicht.";
+    return false;
   }
-  $("map-view-hint").textContent = isoActive
-    ? `Isometrische conceptweergave van ${scene.name} (niet op schaal). Sensoren zijn aanklikbaar; de 2D-plattegrond blijft leidend voor exacte posities.`
-    : scene ? "2D-plattegrond met de opgeslagen X- en Y-coördinaten van de sensoren."
-      : "Voor deze kas is nog geen isometrisch model beschikbaar. Gebruik de bestaande 2D-plattegrond.";
+
+  $("sensor-iso-image").setAttribute("href", scene.image);
+  view.setAttribute("aria-label", `Isometrische ${scene.name}`);
+  $("sensor-iso-svg").setAttribute("aria-label", `${scene.name} met aanklikbare sensoren`);
+  hint.textContent = `Isometrische conceptweergave van ${scene.name} (niet op schaal). Sensorlocaties worden berekend met de opgeslagen X- en Y-posities.`;
+  return true;
 }
 
 function renderSensorMap(zone) {
-  const image = $("sensor-map-image");
-  const placeholder = $("sensor-map-placeholder");
-  const markers = $("sensor-markers");
   const detail = $("sensor-map-detail");
-  if (!image || !markers) return;
-  markers.replaceChildren();
-  detail.innerHTML = '<span class="hint">Selecteer een sensor op de kaart.</span>';
+  const pins = $("iso-sensor-markers");
+  if (!detail || !pins) return;
+  pins.replaceChildren();
+  detail.replaceChildren();
+  const prompt = document.createElement("span");
+  prompt.className = "hint";
+  prompt.textContent = "Selecteer een sensor op de kas.";
+  detail.append(prompt);
   $("map-zone-label").textContent = zone === "all" ? "" : `Zone ${zone}`;
-  showPreferredMapView(zone);
   if (zone === "all") return;
-  image.alt = `Plattegrond van Zone ${zone}`;
-  const imagePath = zoneImagePath(zone);
-  const map = $("sensor-map");
-  map.style.aspectRatio = "694 / 823";
-  image.onerror = () => { image.hidden = true; placeholder.hidden = false; };
-  image.onload = () => {
-    if (image.naturalWidth && image.naturalHeight) {
-      map.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
-    }
-  };
-  if (imagePath) {
-    image.src = imagePath;
-    if (image.complete) image.onload();
-    image.hidden = false;
-    placeholder.hidden = true;
-  } else {
-    image.removeAttribute("src");
-    image.hidden = true;
-    placeholder.hidden = false;
-  }
-  store.sensors.filter(sensor => sensor.zone === zone).forEach(sensor => {
-    const state = sensorState(sensor);
-    const marker = document.createElement("button");
-    marker.type = "button";
-    marker.className = `sensor-marker marker-${state}`;
-    marker.style.left = `${Math.max(3, Math.min(97, Number(sensor.location?.x) || 50))}%`;
-    marker.style.top = `${Math.max(5, Math.min(95, Number(sensor.location?.y) || 50))}%`;
-    marker.setAttribute("aria-label", `${sensor.displayName || sensor.id}, ${STATUS[state][0]}`);
-    marker.title = sensor.displayName || sensor.id;
-    const showDetail = () => sensorMarkerDetails(sensor, marker, detail);
-    marker.addEventListener("click", showDetail);
-    marker.addEventListener("mouseenter", showDetail);
-    marker.addEventListener("focus", showDetail);
-    markers.append(marker);
-  });
-  renderIsometricMarkers(zone, detail);
+  if (showIsometricScene(zone)) renderIsometricMarkers(zone, detail);
 }
 
 // ========================================
@@ -258,7 +205,7 @@ function renderZoneCards() {
     const image = document.createElement("img");
     image.className = "zone-card-image";
     const imagePath = zoneImagePath(zone);
-    image.alt = `Plattegrond van Zone ${zone}`;
+    image.alt = `Isometrische kas van Zone ${zone}`;
     image.loading = "lazy";
     image.hidden = !imagePath;
 
@@ -267,7 +214,7 @@ function renderZoneCards() {
     const missingImage = document.createElement("span");
     missingImage.className = "zone-card-placeholder";
     missingImage.textContent =
-      "Nog geen plattegrond beschikbaar";
+      "Nog geen isometrische kas beschikbaar";
     missingImage.hidden = Boolean(imagePath);
 
     if (imagePath) image.src = imagePath;
@@ -322,7 +269,10 @@ function syncZoneDetails() {
   // Zonder geselecteerde zone is alleen
   // het overzicht met zonekaarten zichtbaar.
 
-  $("zone-data-section").hidden = zone === "all";
+  // Toon óf de zonekaarten óf de gegevens van één zone, nooit allebei.
+  const showingOverview = zone === "all";
+  $("zones-overview").hidden = !showingOverview;
+  $("zone-data-section").hidden = showingOverview;
 
   $("zone-detail-title").textContent =
     zone === "all"
@@ -369,6 +319,12 @@ function selectZone(zone, scrollToDetails = false) {
       behavior: reduceMotion ? "auto" : "smooth",
       block: "start"
     });
+
+    // Verplaats de toetsenbordfocus naar de zichtbare weergave.
+    const focusTarget = zone === "all"
+      ? document.querySelector(".zone-card")
+      : $("back-to-zones");
+    focusTarget?.focus({ preventScroll: true });
   }
 }
 
@@ -469,24 +425,6 @@ function render() {
 
   syncZoneDetails();
   renderSensorMap(zone);
-
-  // GEMIDDELDE SENSORWAARDEN
-
-  Object.keys(TYPES).filter(type => type !== "temperature").forEach(type => {
-    const values = store.sensors.filter(sensor =>
-      sensor.online &&
-      sensor.type === type &&
-      (zone === "all" || sensor.zone === zone)
-    );
-
-    const average =
-      values.reduce((sum, sensor) => sum + sensor.value, 0) /
-      (values.length || 1);
-
-    $(`avg-${type}`).textContent = values.length
-      ? `${fmt(average, TYPES[type].decimals)} ${TYPES[type].unit}`
-      : "—";
-  });
 
   // LAATSTE UPDATE
 
@@ -1318,16 +1256,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.addEventListener("scroll", () => closeActionsMenu(), true);
   window.addEventListener("resize", () => closeActionsMenu());
-
-  // Isometrisch/2D wisselen zonder de bestaande plattegrond te verwijderen.
-  $("map-view-isometric").addEventListener("click", () => {
-    preferredMapView = "isometric";
-    renderSensorMap($("zone-filter").value);
-  });
-  $("map-view-2d").addEventListener("click", () => {
-    preferredMapView = "2d";
-    renderSensorMap($("zone-filter").value);
-  });
 
   // Sensor detail- en wijzigformulier
   $("sensor-edit-zone").addEventListener("change", () => updateEditZoneChoices($("sensor-edit-zone").value));
