@@ -1,27 +1,14 @@
 using System;
 using Backend.Data;
-using Backend.Features.SmartEnvironment.Dtos;
-using Backend.Features.SmartEnvironment.Services;
 using Microsoft.EntityFrameworkCore;
 
-namespace Backend.Features.SmartEnvironment
+namespace Backend.Features.Metingen
 {
-    public static class SmartEnvEndpoints
+    public static class MetingenEndpoints
     {
         public static void MapSmartEnvEndpoints(this IEndpointRouteBuilder app)
         {
             var group = app.MapGroup("/api/metingen");
-
-
-
-            group.MapPost("/", async (CreateMetingDto dto, IMetingService processor) =>
-            {
-                await processor.ProcessMetingAsync(dto);
-    
-                return Results.Ok(new { Message = "Meting succesvol verwerkt." });
-            });
-
-
 
             group.MapGet("/{deviceId}", async (string deviceId, SmartEnvContext db) =>
             {
@@ -32,10 +19,14 @@ namespace Backend.Features.SmartEnvironment
                     .Select(m => new GetMetingDto(
                         m.Id,
                         m.DeviceId,
+                        m.Device != null ? m.Device.Name : "Onbekend",
                         m.TimestampUtc,
                         m.Temperature,
+                        m.TemperatureUnit,
                         m.Humidity,
-                        m.Pressure
+                        m.HumidityUnit,
+                        m.Pressure,
+                        m.PressureUnit
                     ))
                     .ToListAsync();
 

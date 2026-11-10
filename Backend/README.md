@@ -55,6 +55,7 @@ De backend draait op http://localhost:5000. Stoppen kan met Ctrl+C.
 | --- | --- |
 | URBAN_SENSE_BASE_URL | Base URL van de externe Urban Sense API |
 | URBAN_SENSE_API_KEY | Subscription key van onze groep |
+| DB_CONNECTION | Connection Sting van de database |
 
 De backend stuurt de key naar Urban Sense via de header Ocp-Apim-Subscription-Key. De frontend hoeft deze header niet mee te sturen.
 

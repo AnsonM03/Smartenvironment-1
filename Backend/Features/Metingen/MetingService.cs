@@ -1,10 +1,9 @@
 using System;
 using Backend.Data;
 using Backend.Entities;
-using Backend.Features.SmartEnvironment.Dtos;
 using Microsoft.EntityFrameworkCore;
 
-namespace Backend.Features.SmartEnvironment.Services
+namespace Backend.Features.Metingen
 {
     public class MetingService : IMetingService
     {
@@ -23,19 +22,36 @@ namespace Backend.Features.SmartEnvironment.Services
                 ? dto.Timestamp 
                 : dto.Timestamp.ToUniversalTime();
 
-            // 3. Dubbele metingen voorkomen
             bool exists = await _dbContext.Metingen
                 .AnyAsync(m => m.DeviceId == dto.DeviceId && m.TimestampUtc == utcTimestamp, cancellationToken);
 
             if (exists) return;
 
+            var deviceExists = await _dbContext.Devices
+                .AnyAsync(d => d.Id == dto.DeviceId, cancellationToken);
+
+            if (!deviceExists)
+            {
+                var newDevice = new DeviceEntity
+                {
+                    Id = dto.DeviceId,
+                    Name = dto.DeviceName ?? "Onbekend meetpunt"
+                };
+                _dbContext.Devices.Add(newDevice);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+
             var meting = new SensorMetingEntity
             {
                 DeviceId = dto.DeviceId,
                 TimestampUtc = utcTimestamp,
+                MsgCount = dto.MsgCount,
                 Temperature = dto.Temperature,
+                TemperatureUnit = dto.TemperatureUnit,
                 Humidity = dto.Humidity,
-                Pressure = dto.Pressure
+                HumidityUnit = dto.HumidityUnit,
+                Pressure = dto.Pressure,
+                PressureUnit = dto.PressureUnit
             };
 
             _dbContext.Metingen.Add(meting);
