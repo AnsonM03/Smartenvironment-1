@@ -1,4 +1,5 @@
 using System;
+using Backend.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Features.Metingen
@@ -9,7 +10,7 @@ namespace Backend.Features.Metingen
         {
             var group = app.MapGroup("/api/metingen");
 
-            group.MapGet("/{deviceId}", async (string deviceId, SmartEnvironmentDbContext db) =>
+            group.MapGet("/{deviceId}", async (string deviceId, SmartEnvContext db) =>
             {
                 var metingen = await db.Metingen
                     .Where(m => m.DeviceId == deviceId)
