@@ -1,5 +1,7 @@
 using Backend.Features.UrbanSense;
 using Microsoft.Data.SqlClient;
+using Backend.Data;
+using Microsoft.EntityFrameworkCore;
 
 DotNetEnv.Env.Load();
 
@@ -42,6 +44,14 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod();
     });
 });
+
+var databaseConnection = builder.Configuration
+    .GetConnectionString("SmartEnvironmentDatabase")
+    ?? throw new InvalidOperationException(
+        "De verbindingsstring SmartEnvironmentDatabase ontbreekt.");
+
+builder.Services.AddDbContext<SmartEnvironmentDbContext>(options =>
+    options.UseSqlServer(databaseConnection));
 
 var app = builder.Build();
 
