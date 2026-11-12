@@ -1,6 +1,5 @@
 using System.Text.Json;
-using Backend.Features.SmartEnvironment.Dtos;
-using Backend.Features.SmartEnvironment.Services;
+using Superpower.Model;
 
 namespace Backend.Features.UrbanSense;
 
@@ -8,59 +7,44 @@ public static class UrbanEndpoints
 {
     public static IEndpointRouteBuilder MapUrbanEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-
+        // Hier kan je alle beschikbare meetpunten ophalen
         endpoints.MapGet("/api/devices", async (IUrbanServices service, HttpContext context) =>
         {
             return await VoerVerzoekUitAsync(() => service.GetDevicesResponseAsync(context.RequestAborted), context);
         });
 
+        // laatse meting van gekozen meetpunt
         endpoints.MapGet("/api/devices/{deviceId}/latest", async (
             string deviceId,
             IUrbanServices service,
-            IMetingService metingService,
             HttpContext context) =>
         {
             return await VoerVerzoekUitAsync(
                 () => service.GetDeviceLatestResponseAsync(deviceId, context.RequestAborted), 
-                context,
-                async (json) => 
-                {
-                    var dto = JsonSerializer.Deserialize<CreateMetingDto>(json, jsonOptions);
-                    if (dto != null) await metingService.ProcessMetingAsync(dto, context.RequestAborted);
-                });
+                context);
         });
-
+        // Historische meetingen limit maximaal 500
         endpoints.MapGet("/api/devices/{deviceId}/telemetry", async (
             string deviceId,
             int? limit,
             IUrbanServices service,
-            IMetingService metingService,
-            HttpContext context) =>
+            HttpContext context) => 
         {
             var aantal = limit ?? 100;
-            if (aantal < 1 || aantal > 500) return Results.BadRequest(new { bericht = "Limit moet tussen 1 en 500 liggen." });
-
-            return await VoerVerzoekUitAsync(
-                () => service.GetDeviceTelemetryResponseAsync(deviceId, aantal, context.RequestAborted), 
-                context,
-                async (json) => 
+            if(aantal < 1 || aantal > 500)
                 {
-                    var dtos = JsonSerializer.Deserialize<List<CreateMetingDto>>(json, jsonOptions);
-                    if (dtos != null)
-                    {
-                        foreach (var dto in dtos) await metingService.ProcessMetingAsync(dto, context.RequestAborted);
-                    }
-                });
+                    return Results.BadRequest(new { bericht = "limit moet tussen 1 en 500 liggen"});
+                }
+            return await VoerVerzoekUitAsync(() => service.GetDeviceTelemetryResponseAsync(deviceId, aantal, context.RequestAborted), context);
         });
 
         return endpoints;
     }
-
+    
+    // Centrale helper voor foutafhandeling (404, 429, etc.)
     private static async Task<IResult> VoerVerzoekUitAsync(
         Func<Task<HttpResponseMessage>> apiCall,
-        HttpContext context,
-        Func<string, Task>? onSuccess = null)
+        HttpContext context)
     {
         try
         {
@@ -69,6 +53,9 @@ public static class UrbanEndpoints
             if (!response.IsSuccessStatusCode)
             {
                 var status = (int)response.StatusCode;
+
+                // Geef aan de frontend door hoelang deze moet wachten,
+                // wanneer Urban Sense deze informatie meestuurt.
                 if (status == 429 && response.Headers.RetryAfter is not null)
                 {
                     context.Response.Headers["Retry-After"] = response.Headers.RetryAfter.ToString();
@@ -83,17 +70,22 @@ public static class UrbanEndpoints
                     _ => "Urban Sense is tijdelijk niet beschikbaar."
                 };
 
-                var eigenStatus = status switch { 400 => 400, 404 => 404, 429 => 429, _ => 502 };
+                // Een externe authenticatiefout is een probleem
+                // tussen onze backend en Urban Sense.
+                var eigenStatus = status switch
+                {
+                    400 => 400,
+                    404 => 404,
+                    429 => 429,
+                    _ => 502
+                };
+
                 return Results.Problem(title: bericht, statusCode: eigenStatus);
             }
 
             var json = await response.Content.ReadAsStringAsync(context.RequestAborted);
 
-            if (onSuccess != null)
-            {
-                await onSuccess(json);
-            }
-
+            //Behoud de oorspronkelijke JSON en UTC-timestamps.
             return Results.Content(json, "application/json");
         }
         catch (OperationCanceledException) when (!context.RequestAborted.IsCancellationRequested)
