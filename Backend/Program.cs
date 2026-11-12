@@ -1,6 +1,4 @@
-using Backend.Data;
-using Backend.Features.SmartEnvironment;
-using Backend.Features.SmartEnvironment.Services;
+using Backend.Features.Metingen;
 using Backend.Features.UrbanSense;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,10 +17,6 @@ if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var apiUri)
     throw new InvalidOperationException(
         "Stel URBAN_SENSE_BASE_URL (https) en URBAN_SENSE_API_KEY in.");
 }
-
-// Verbinding met PostgreSQL Database
-builder.Services.AddDbContext<SmartEnvContext>(options =>
-    options.UseNpgsql(connectionString));
 
 // Verbinding met de externe sensor-API.
 builder.Services.AddHttpClient("UrbanSense", client =>
