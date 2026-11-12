@@ -265,6 +265,18 @@
 
             </div>
         </section>
+        <section class="panel mb-4" aria-labelledby="measurement-chart-title">
+            <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                <h2 id="measurement-chart-title" class="mb-0">Opgeslagen metingen</h2>
+                <label for="chart-device">Meetpunt</label>
+                <select id="chart-device" class="form-select w-auto"></select>
+                <button id="refresh-chart" class="btn btn-choice" type="button">Metingen vernieuwen</button>
+            </div>
+            <div class="chart-wrap" id="azure-chart-wrap"></div>
+            <div class="chart-tooltip" id="azure-chart-tooltip" aria-hidden="true"></div>
+            <div class="chart-detail" id="azure-chart-detail" role="status"></div>
+        </section>
+
     </main>
 
     <!-- FOOTER -->
