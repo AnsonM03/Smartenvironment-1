@@ -1,5 +1,6 @@
 using System;
 using Microsoft.EntityFrameworkCore;
+using Backend.Data;
 
 namespace Backend.Features.Metingen
 {
@@ -15,17 +16,19 @@ namespace Backend.Features.Metingen
                     .Where(m => m.DeviceId == deviceId)
                     .OrderByDescending(m => m.TimestampUtc)
                     .Take(100)
-                    .Select(m => new GetMetingDto(
-                        m.Id,
-                        m.DeviceId,
-                        m.Device != null ? m.Device.Name : "Onbekend",
-                        m.TimestampUtc,
-                        m.Temperature,
-                        m.TemperatureUnit,
-                        m.Humidity,
-                        m.HumidityUnit,
-                        m.Pressure,
-                        m.PressureUnit
+                    .Join(db.Devices, m => m.DeviceId, d => d.Id, (m, d) => new { Meting = m, Device = d })
+                    .OrderByDescending(row => row.Meting.TimestampUtc)
+                    .Select(row => new GetMetingDto(
+                        row.Meting.Id,
+                        row.Meting.DeviceId,
+                        row.Device.Name,
+                        DateTime.SpecifyKind(row.Meting.TimestampUtc, DateTimeKind.Utc),
+                        row.Meting.Temperature,
+                        "C",
+                        row.Meting.Humidity,
+                        "percent",
+                        row.Meting.Pressure,
+                        "hPa"
                     ))
                     .ToListAsync();
 

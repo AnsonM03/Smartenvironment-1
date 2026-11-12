@@ -1,15 +1,15 @@
 using System;
-using Backend.Entities;
 using Microsoft.EntityFrameworkCore;
+using Backend.Data;
 
 namespace Backend.Features.Metingen
 {
     public class MetingService : IMetingService
     {
 
-        private readonly SmarEnvironmentDbContext _dbContext;
+        private readonly SmartEnvironmentDbContext _dbContext;
 
-        public MetingService(SmarEnvironmentDbContext dbContext)
+        public MetingService(SmartEnvironmentDbContext dbContext)
         {
             _dbContext = dbContext;
         }
@@ -17,8 +17,8 @@ namespace Backend.Features.Metingen
         {
             if (dto.Temperature < -40 || dto.Temperature > 80) return;
 
-            var utcTimestamp = dto.Timestamp.Kind == DateTimeKind.Utc 
-                ? dto.Timestamp 
+            var utcTimestamp = dto.Timestamp.Kind == DateTimeKind.Utc
+                ? dto.Timestamp
                 : dto.Timestamp.ToUniversalTime();
 
             bool exists = await _dbContext.Metingen
@@ -31,16 +31,15 @@ namespace Backend.Features.Metingen
 
             if (!deviceExists)
             {
-                var newDevice = new DeviceEntity
+                var newDevice = new Device
                 {
                     Id = dto.DeviceId,
                     Name = dto.DeviceName ?? "Onbekend meetpunt"
                 };
                 _dbContext.Devices.Add(newDevice);
-                await _dbContext.SaveChangesAsync(cancellationToken);
             }
 
-            var meting = new MetingEntity
+            var meting = new Meting
             {
                 DeviceId = dto.DeviceId,
                 TimestampUtc = utcTimestamp,
