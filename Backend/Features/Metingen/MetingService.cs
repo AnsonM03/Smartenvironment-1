@@ -1,5 +1,4 @@
 using System;
-using Backend.Data;
 using Backend.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,9 +7,9 @@ namespace Backend.Features.Metingen
     public class MetingService : IMetingService
     {
 
-        private readonly SmartEnvContext _dbContext;
+        private readonly SmarEnvironmentDbContext _dbContext;
 
-        public MetingService(SmartEnvContext dbContext)
+        public MetingService(SmarEnvironmentDbContext dbContext)
         {
             _dbContext = dbContext;
         }
@@ -41,17 +40,13 @@ namespace Backend.Features.Metingen
                 await _dbContext.SaveChangesAsync(cancellationToken);
             }
 
-            var meting = new SensorMetingEntity
+            var meting = new MetingEntity
             {
                 DeviceId = dto.DeviceId,
                 TimestampUtc = utcTimestamp,
-                MsgCount = dto.MsgCount,
                 Temperature = dto.Temperature,
-                TemperatureUnit = dto.TemperatureUnit,
                 Humidity = dto.Humidity,
-                HumidityUnit = dto.HumidityUnit,
                 Pressure = dto.Pressure,
-                PressureUnit = dto.PressureUnit
             };
 
             _dbContext.Metingen.Add(meting);
