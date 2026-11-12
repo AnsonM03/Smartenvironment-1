@@ -101,5 +101,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapUrbanEndpoints();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapUrbanImportEndpoints();
+}
+
 app.Run();
 
