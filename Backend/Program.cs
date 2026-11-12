@@ -1,3 +1,4 @@
+using Backend.Features.Metingen;
 using Backend.Features.UrbanSense;
 using Microsoft.Data.SqlClient;
 using Backend.Data;
@@ -9,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 var baseUrl = builder.Configuration["URBAN_SENSE_BASE_URL"];
 var apiKey = builder.Configuration["URBAN_SENSE_API_KEY"];
+var connectionString = builder.Configuration["DB_CONNECTION"];
 
 if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var apiUri)
     || apiUri.Scheme != "https"
@@ -32,6 +34,9 @@ builder.Services.AddHttpClient("UrbanSense", client =>
 
 //Registreer de UrbanSense-services voor dependency injection.
 builder.Services.AddScoped<IUrbanServices, UrbanServices>();
+
+//Registreer de SmartEnviroment-services voor dependency injection.
+builder.Services.AddScoped<IMetingService, MetingService>();
 
 // Pas dit adres aan als je frontend op een andere poort draait.
 builder.Services.AddCors(options =>
@@ -101,6 +106,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapUrbanEndpoints();
+app.MapSmartEnvEndpoints();
 
 if (app.Environment.IsDevelopment())
 {
