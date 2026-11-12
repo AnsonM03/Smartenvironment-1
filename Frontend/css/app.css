@@ -157,6 +157,21 @@ svg circle:focus-visible {
   filter: grayscale(1);
 }
 
+.dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dashboard-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
 .role-picker {
   max-width: 190px;
   background: var(--field);
@@ -393,9 +408,108 @@ p {
   box-shadow: var(--shadow);
 }
 
-.panel h2 {
-  margin-bottom: 8px;
+.sensor-map {
+  position: relative;
+  min-height: 260px;
+  max-height: min(70vh, 620px);
+  max-width: 520px;
+  margin-inline: auto;
+  aspect-ratio: 694 / 823;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  background: var(--surface-raised);
 }
+.sensor-map > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+}
+.sensor-map-placeholder {
+  display: grid;
+  min-height: 260px;
+  place-items: center;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+.sensor-markers { position: absolute; inset: 0; }
+.sensor-marker {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 35%);
+  cursor: pointer;
+}
+.sensor-marker::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: .35;
+}
+.marker-good { color: var(--good); background: var(--good); }
+.marker-warning { color: var(--warning); background: var(--warning); }
+.marker-danger { color: var(--danger); background: var(--danger); }
+.marker-stale { color: var(--muted); background: var(--surface); }
+.marker-offline { color: var(--muted); background: var(--muted); border-style: dashed; }
+.sensor-marker.selected { transform: translate(-50%, -50%) scale(1.3); }
+.sensor-map-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 50px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-raised);
+}
+.sensor-map-detail span { color: var(--muted); font-size: .86rem; }
+.sensor-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 11px;
+  color: var(--muted);
+  font-size: .78rem;
+}
+.sensor-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.legend-good { color: var(--good); background: var(--good); }
+.legend-warning { color: var(--warning); background: var(--warning); }
+.legend-danger { color: var(--danger); background: var(--danger); }
+.legend-stale, .legend-offline { color: var(--muted); }
+.legend-offline { border-style: dashed; }
+.sensor-location-list { display: grid; gap: 12px; margin-bottom: 18px; }
+.sensor-location-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) repeat(4, minmax(100px, 1fr));
+  align-items: end;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--edge);
+}
+.sensor-location-row > div { display: flex; flex-direction: column; gap: 2px; }
+.sensor-location-row label { color: var(--muted); font-size: .78rem; font-weight: 650; }
+.sensor-location-row input, .sensor-location-row select { margin-top: 4px; min-height: 36px; }
+.sensor-location-type { font-size: .8rem; }
+
+.panel h2 { margin-bottom: 8px; }
 
 .back {
   display: inline-block;
@@ -842,7 +956,21 @@ p {
 
 /* ========================================
    WAARSCHUWINGEN
-======================================== */
+.alert-detail-data {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.alert-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+}
+
+/* WAARSCHUWINGEN */
 
 .warning-card {
   display: flex;
@@ -885,7 +1013,33 @@ p {
 
 /* ========================================
    FOOTER
-======================================== */
+.settings-choice { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.settings-choice .btn-choice.active { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.zone-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.zone-action { display: flex; flex-direction: column; gap: 7px; min-height: 118px; padding: 18px; text-align: left; color: var(--text); background: var(--surface-raised); border: 1px solid var(--edge); border-radius: 3px; }
+.zone-action:hover { border-color: var(--accent); background: var(--row-hover); }
+.zone-action span { color: var(--muted); font-size: .88rem; }
+.required { color: var(--danger); }
+.wizard-progress { color: var(--muted); font-size: .82rem; margin-top: 2px; }
+.wizard-map { position: relative; min-height: 290px; max-height: 62vh; max-width: 520px; margin-inline: auto; aspect-ratio: 694 / 823; overflow: hidden; border: 1px solid var(--edge); background: var(--surface-raised); cursor: crosshair; }
+.wizard-map img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.wizard-map-empty { display: grid; height: 100%; min-height: 290px; place-items: center; color: var(--muted); }
+.wizard-markers { position: absolute; inset: 0; pointer-events: none; }
+.wizard-marker { position: absolute; width: 28px; height: 28px; padding: 0; transform: translate(-50%, -50%); border: 2px solid var(--surface); border-radius: 50%; color: var(--accent-ink); background: var(--accent); font-size: .75rem; font-weight: 700; cursor: grab; }
+.wizard-marker { pointer-events: auto; }
+.wizard-marker:active { cursor: grabbing; }
+.wizard-sensor-list { display: grid; gap: 10px; margin-top: 14px; }
+.wizard-sensor-row { display: grid; grid-template-columns: minmax(0, 90px) minmax(0, .7fr) minmax(0, 1fr) minmax(0, auto); align-items: end; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--edge); }
+.wizard-sensor-row > * { min-width: 0; }
+.wizard-sensor-row label { color: var(--muted); font-size: .78rem; font-weight: 650; }
+.wizard-sensor-row input, .wizard-sensor-row select { margin-top: 4px; }
+.threshold-block { border: 0; padding: 0; margin: 0 0 22px; }
+.threshold-block legend { float: none; width: auto; color: var(--text); font-size: 1rem; font-weight: 650; }
+.wizard-map-preview { max-width: 280px; max-height: 120px; border: 1px solid var(--edge); object-fit: contain; }
+.wizard-map-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.wizard-sensor-list { max-height: 28vh; overflow-y: auto; }
+
+/* FOOTER */
 
 .footer {
   border-top: 1px solid var(--edge);
@@ -977,8 +1131,10 @@ hr {
 
 .zone-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  /* Twee compacte zonekaarten naast elkaar, zonder de hele pagina te vullen. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 720px;
+  gap: 14px;
 }
 
 .zone-card {
@@ -1018,7 +1174,7 @@ hr {
   place-items: center;
   width: 100%;
   aspect-ratio: 16 / 10;
-  padding: 14px;
+  padding: 8px;
   background: var(--surface-raised);
   border-bottom: 1px solid var(--edge);
 }
@@ -1041,9 +1197,9 @@ hr {
 .zone-card-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 3px 10px;
+  gap: 2px 10px;
   width: 100%;
-  padding: 15px 17px;
+  padding: 12px 14px;
 }
 
 .zone-card-title {
@@ -1094,6 +1250,9 @@ hr {
   .zone-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .wizard-sensor-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .wizard-sensor-row strong { grid-column: 1 / -1; }
+  .wizard-sensor-row .sensor-remove { width: 100%; }
 }
 
 @media (max-width: 767.98px) {
@@ -1111,6 +1270,10 @@ hr {
     max-width: none;
     width: 100%;
     margin-top: 6px;
+  }
+
+  .alert-detail-data {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .stat-strip {
@@ -1170,15 +1333,23 @@ hr {
     padding: 10px 8px 6px;
   }
 
-  .history-chart {
-    min-width: 0;
-  }
-
   .chart-tooltip {
     max-width: calc(100vw - 16px);
     padding: 9px 11px;
     font-size: .74rem;
   }
+  .history-chart { min-width: 0; }
+
+  .sensor-location-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sensor-location-row > div {
+    grid-column: 1 / -1;
+  }
+  .zone-action-grid { grid-template-columns: minmax(0, 1fr); }
+  .wizard-sensor-row { grid-template-columns: 1fr 1fr; }
+  .wizard-sensor-row strong { grid-column: 1 / -1; }
+  .wizard-sensor-row .sensor-remove { grid-column: 1 / -1; width: 100%; }
 }
 
 @media (max-width: 575.98px) {
@@ -1197,6 +1368,8 @@ hr {
 
   .metric-button {
     overflow-wrap: anywhere;
+  .alert-detail-data {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1219,3 +1392,62 @@ hr {
     transition: none;
   }
 }
+
+/* US3.3: compact actiemenu (drie puntjes) in de sensortabel */
+.sensor-row-actions { text-align: center; white-space: nowrap; }
+.sensor-actions-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 26px;
+  line-height: 1;
+}
+.sensor-actions-trigger:hover,
+.sensor-actions-trigger[aria-expanded="true"] {
+  background: var(--surface-raised);
+  border-color: var(--accent);
+}
+.sensor-actions-popup {
+  position: fixed;
+  z-index: 1040;
+  min-width: 148px;
+  padding: 5px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+}
+.sensor-actions-item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.sensor-actions-item:hover,
+.sensor-actions-item:focus-visible { background: var(--surface-raised); }
+
+/* De isometrische kas is de enige plattegrondweergave. */
+.sensor-iso-view[hidden], .sensor-iso-placeholder[hidden] { display: none !important; }
+.sensor-iso-placeholder { padding: 24px; border: 1px dashed var(--edge); border-radius: 12px; color: var(--muted); text-align: center; }
+.sensor-iso-view {overflow:hidden;width:min(100%,1000px);margin-inline:auto;border:1px solid var(--edge);border-radius:14px;background:#f2f7f2;}
+.sensor-iso-view svg {display:block;width:100%;height:auto;aspect-ratio:1000/760;}
+.iso-sensor-pin {cursor:pointer; outline:none;}
+.iso-pin-halo,.iso-pin-dot {transition:opacity .16s ease,stroke-width .16s ease;}
+.iso-sensor-pin:hover .iso-pin-halo,.iso-sensor-pin:focus .iso-pin-halo,.iso-sensor-pin.selected .iso-pin-halo {stroke:#244f40;stroke-width:3;fill-opacity:.8;}
+.iso-pin-label {opacity:0;pointer-events:none;transition:opacity .16s ease;}
+.iso-sensor-pin:hover .iso-pin-label,.iso-sensor-pin:focus .iso-pin-label,.iso-sensor-pin.selected .iso-pin-label{opacity:1;}
+.iso-sensor-pin:focus-visible .iso-pin-dot {stroke:#fbbf24;stroke-width:7;}
+.map-view-hint {max-width:950px;margin:12px auto 2px; font-size:.83rem;}
+@media (max-width:640px) { .sensor-iso-view { border-radius:8px; } }

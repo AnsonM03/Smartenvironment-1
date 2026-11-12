@@ -84,15 +84,23 @@ function readSaved() {
 const initial = readSaved();
 const zones = initial.zones && Object.keys(initial.zones).length ? initial.zones : structuredClone(START_ZONES);
 const demoSensors = Array.isArray(initial.sensors) && initial.sensors.length ? initial.sensors : makeSensors(zones);
+demoSensors.forEach((sensor, index) => {
+  const column = index % 3;
+  const row = Math.floor(index / 3) % 3;
+  sensor.location = sensor.location && Number.isFinite(Number(sensor.location.x)) && Number.isFinite(Number(sensor.location.y))
+    ? { x: Number(sensor.location.x), y: Number(sensor.location.y) }
+    : { x: 18 + column * 30, y: 22 + row * 25 };
+  sensor.displayName ||= "";
+});
 export const store = {
   zones,
   sensors: demoSensors,
   users: Array.isArray(initial.users) ? initial.users : structuredClone(START_USERS),
   alerts: Array.isArray(initial.alerts) && initial.alerts.length ? initial.alerts : [
-    { id: "alert-demo-1", key: "T-202-danger", sensorId: "T-202", zone: "Zuid", level: "danger", title: "Temperatuur te hoog", description: "De temperatuur ligt boven de ingestelde bovengrens.", created: new Date(Date.now() - 18 * 60_000).toISOString(), state: "open" },
-    { id: "alert-demo-2", key: "H-102-warning", sensorId: "H-102", zone: "Noord", level: "warning", title: "Luchtvochtigheid loopt op", description: "De luchtvochtigheid nadert de bovengrens voor deze zone.", created: new Date(Date.now() - 47 * 60_000).toISOString(), state: "working" },
-    { id: "alert-demo-3", key: "P-202-offline", sensorId: "P-202", zone: "Zuid", level: "offline", title: "Sensor niet bereikbaar", description: "Er is geen actuele luchtdrukmeting ontvangen.", created: new Date(Date.now() - 76 * 60_000).toISOString(), state: "open" },
-    { id: "alert-demo-4", key: "T-102-resolved", sensorId: "T-102", zone: "Noord", level: "warning", title: "Temperatuur kort buiten streefwaarde", description: "De temperatuur is inmiddels terug binnen de streefwaarde.", created: new Date(Date.now() - 3 * 60 * 60_000).toISOString(), state: "resolved", resolved: new Date(Date.now() - 2 * 60 * 60_000).toISOString() }
+    { id: "alert-demo-1", key: "T-202-danger", sensorId: "T-202", zone: "Zuid", type: "temperature", value: 34.5, level: "danger", title: "Temperatuur te hoog", description: "De temperatuur ligt boven de ingestelde bovengrens.", created: new Date(Date.now() - 18 * 60_000).toISOString(), state: "open" },
+    { id: "alert-demo-2", key: "H-102-warning", sensorId: "H-102", zone: "Noord", type: "humidity", value: 85, level: "warning", title: "Luchtvochtigheid loopt op", description: "De luchtvochtigheid nadert de bovengrens voor deze zone.", created: new Date(Date.now() - 47 * 60_000).toISOString(), state: "working" },
+    { id: "alert-demo-3", key: "P-202-offline", sensorId: "P-202", zone: "Zuid", type: "pressure", value: null, level: "offline", title: "Sensor niet bereikbaar", description: "Er is geen actuele luchtdrukmeting ontvangen.", created: new Date(Date.now() - 76 * 60_000).toISOString(), state: "open" },
+    { id: "alert-demo-4", key: "T-102-resolved", sensorId: "T-102", zone: "Noord", type: "temperature", value: 29, level: "warning", title: "Temperatuur kort buiten streefwaarde", description: "De temperatuur is inmiddels terug binnen de streefwaarde.", created: new Date(Date.now() - 3 * 60 * 60_000).toISOString(), state: "resolved", resolved: new Date(Date.now() - 2 * 60 * 60_000).toISOString() }
   ],
   history: initial.history || seedHistory(zones),
   historyByZone: syncHistoryWithSensors(initial.historyByZone || seedZoneHistory(zones), demoSensors),

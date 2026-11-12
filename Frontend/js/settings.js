@@ -1,89 +1,74 @@
 import { store, TYPES, START_ZONES, persist } from "./state.js";
 import { $, pageStart, notify, applySharedUi } from "./common.js";
-function fillZoneSelect() {
-  const select = $("edit-zone"), previous = select.value;
-  select.replaceChildren();
-  Object.keys(store.zones).forEach(zone => select.add(new Option(`Zone ${zone}`, zone)));
-  if (store.zones[previous]) select.value = previous;
-  if (select.options.length) loadZone();
+
+const modal = () => bootstrap.Modal.getOrCreateInstance($("zone-wizard"));
+let mode = "new", step = 1, draft = null;
+const typeOptions = Object.entries(TYPES).map(([key, spec]) => `<option value="${key}">${spec.label}</option>`).join("");
+const slug = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const zoneImage = zone => store.zones[zone]?.mapImage || `img/zone-${slug(zone)}.png`;
+
+function limitsMarkup() {
+  return Object.entries(TYPES).map(([type, spec]) => `<fieldset class="threshold-block"><legend>${spec.label} (${spec.unit})</legend><div class="row g-2">${["Gevaar onder", "Streefwaarde vanaf", "Streefwaarde t/m", "Gevaar boven"].map((label, i) => `<div class="col-6 col-lg-3"><label class="form-label small" for="wizard-${type}-${i}">${label}</label><input class="form-control wizard-limit" id="wizard-${type}-${i}" data-type="${type}" data-index="${i}" type="number" step="${type === "temperature" ? ".1" : "1"}" required></div>`).join("")}</div></fieldset>`).join("");
 }
-function loadZone() {
-  const key = $("edit-zone").value, zone = store.zones[key]; if (!zone) return;
-  $("zone-name").value = key; $("greenhouse-type").value = zone.greenhouse; $("crop-type").value = zone.crop;
-  $("threshold-fields").replaceChildren();
-  Object.entries(TYPES).forEach(([type, details]) => {
-    const block = document.createElement("div"); block.className = "mb-4";
-    const title = document.createElement("h3"); title.className = "threshold-title"; title.textContent = `${details.label} (${details.unit})`;
-    const row = document.createElement("div"); row.className = "row g-2";
-    ["Gevaar onder", "Streefwaarde vanaf", "Streefwaarde t/m", "Gevaar boven"].forEach((label, index) => {
-      const col = document.createElement("div"); col.className = "col-6 col-lg-3"; const id = `limit-${type}-${index}`;
-      const lab = document.createElement("label"); lab.className = "form-label small"; lab.htmlFor = id; lab.textContent = label;
-      const input = document.createElement("input"); input.id = id; input.className = "form-control"; input.type = "number"; input.step = type === "temperature" ? ".1" : "1"; input.required = true; input.value = zone.limits[type][index];
-      col.append(lab, input); row.append(col);
-    });
-    block.append(title, row); $("threshold-fields").append(block);
-  });
-  $("delete-zone").disabled = Object.keys(store.zones).length <= 1;
+function setError(text = "") { const el = $("wizard-error"); el.textContent = text; el.hidden = !text; }
+function renderStep() {
+  $("wizard-progress").textContent = `Stap ${step} van 3`;
+  $("wizard-back").hidden = step === 1;
+  $("wizard-next").textContent = mode === "sensors" ? "Sensoren opslaan" : step === 3 ? (mode === "new" ? "Zone opslaan" : "Instellingen opslaan") : "Volgende →";
+  const body = $("wizard-body"); body.replaceChildren();
+  if (step === 1) {
+    const zonePicker = mode === "edit" ? `<div class="col-12"><label class="form-label" for="wizard-zone">Zone kiezen</label><select class="form-select" id="wizard-zone">${Object.keys(store.zones).map(zone => `<option>${zone}</option>`).join("")}</select></div>` : "";
+    body.innerHTML = `<div class="row g-3">${zonePicker}<div class="col-md-6"><label class="form-label" for="wizard-name">Zonenaam <span class="required">*</span></label><input class="form-control" id="wizard-name" maxlength="30" required value="${draft.name || ""}"></div><div class="col-md-3"><label class="form-label" for="wizard-greenhouse">Type kas <span class="required">*</span></label><select class="form-select" id="wizard-greenhouse"><option>Glazen kas</option><option>Foliekas</option><option>Venlokas</option><option>Tunnelkas</option></select></div><div class="col-md-3"><label class="form-label" for="wizard-crop">Gewas <span class="required">*</span></label><select class="form-select" id="wizard-crop"><option>Tomaat</option><option>Komkommer</option><option>Paprika</option><option>Sla</option><option>Aardbei</option><option>Kruiden</option></select></div><div class="col-12"><label class="form-label" for="wizard-map">Plattegrond (optioneel)</label><input class="form-control" id="wizard-map" type="file" accept="image/*"><div class="form-text">De afbeelding blijft lokaal in deze browser.</div>${draft.mapImage ? `<img class="wizard-map-preview mt-3" src="${draft.mapImage}" alt="Voorbeeld van de plattegrond">` : ""}</div></div>`;
+    if (mode === "edit") { $("wizard-zone").value = draft.original; $("wizard-zone").addEventListener("change", event => { const name = event.target.value; const zone = store.zones[name]; draft.original = draft.name = name; draft.greenhouse = zone.greenhouse; draft.crop = zone.crop; draft.mapImage = zone.mapImage || ""; draft.limits = structuredClone(zone.limits); draft.markers = store.sensors.filter(s => s.zone === name).map(s => ({ id: s.id, type: s.type, displayName: s.displayName || "", location: { ...(s.location || { x: 50, y: 50 }) } })); renderStep(); }); }
+    $("wizard-greenhouse").value = draft.greenhouse; $("wizard-crop").value = draft.crop;
+    $("wizard-map").addEventListener("change", event => { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { draft.mapImage = reader.result; renderStep(); }; reader.readAsDataURL(file); });
+  } else if (step === 2) renderMapEditor();
+  else { body.innerHTML = `<p class="hint">Vul voor elk sensortype vier oplopende grenswaarden in.</p>${limitsMarkup()}`; Object.entries(draft.limits).forEach(([type, values]) => values.forEach((value, i) => { const input = $(`wizard-${type}-${i}`); if (input) input.value = value; })); }
 }
-function readLimits() {
-  const limits = {};
-  for (const type of Object.keys(TYPES)) {
-    const values = [0, 1, 2, 3].map(i => Number($(`limit-${type}-${i}`).value));
-    if (values.some(value => !Number.isFinite(value)) || !(values[0] < values[1] && values[1] < values[2] && values[2] < values[3])) {
-      $("settings-error").textContent = `Ongeldige grenswaarden bij ${TYPES[type].label}. Vul vier oplopende getallen in.`; $("settings-error").hidden = false; return null;
-    }
-    limits[type] = values;
+function renderMapEditor() {
+  const zonePicker = mode === "sensors" ? `<label class="form-label">Zone<select class="form-select" id="sensor-editor-zone">${Object.keys(store.zones).map(zone => `<option>${zone}</option>`).join("")}</select></label>` : "";
+  const imageSource = draft.mapImage || (mode !== "new" && draft.name ? zoneImage(draft.name) : "");
+  const hasImage = Boolean(imageSource);
+  const imageMarkup = hasImage ? `<img src="${imageSource}" alt="Plattegrond voor ${draft.name || "nieuwe zone"}">` : "";
+  $("wizard-body").innerHTML = `${zonePicker}<div class="wizard-map-actions"><p class="hint mb-0">Klik op de kaart om een sensor toe te voegen. Sleep markers om ze te verplaatsen.</p><button type="button" class="btn btn-choice" id="add-wizard-sensor">Sensor toevoegen</button></div><div class="wizard-map" id="wizard-map-editor">${imageMarkup}<div class="wizard-map-empty" ${hasImage ? "hidden" : ""}>Geen plattegrond. Je kunt toch sensoren plaatsen.</div><div class="wizard-markers" id="wizard-markers"></div></div><div class="wizard-sensor-list" id="wizard-sensor-list"></div>`;
+  const map = $("wizard-map-editor");
+  map.style.aspectRatio = "694 / 823";
+  const mapImage = map.querySelector("img");
+  if (mapImage) {
+    const syncAspectRatio = () => {
+      if (mapImage.naturalWidth && mapImage.naturalHeight) map.style.aspectRatio = `${mapImage.naturalWidth} / ${mapImage.naturalHeight}`;
+    };
+    mapImage.addEventListener("load", syncAspectRatio);
+    if (mapImage.complete) syncAspectRatio();
   }
-  return limits;
-}
-function saveZone(event) {
-  event.preventDefault(); const oldName = $("edit-zone").value, newName = $("zone-name").value.trim();
-  if (!newName) { $("settings-error").textContent = "Vul een zonenaam in."; $("settings-error").hidden = false; return; }
-  const duplicate = Object.keys(store.zones).some(name => name.toLowerCase() === newName.toLowerCase() && name !== oldName);
-  if (duplicate) { $("settings-error").textContent = "Er bestaat al een zone met deze naam."; $("settings-error").hidden = false; return; }
-  const limits = readLimits(); if (!limits) return;
-  const zone = { greenhouse: $("greenhouse-type").value, crop: $("crop-type").value, limits };
-  if (oldName !== newName) {
-    const next = {}; Object.entries(store.zones).forEach(([name, value]) => { next[name === oldName ? newName : name] = value; }); store.zones = next;
-    if (store.historyByZone[oldName]) { store.historyByZone[newName] = store.historyByZone[oldName]; delete store.historyByZone[oldName]; }
-    store.sensors.forEach(sensor => { if (sensor.zone === oldName) sensor.zone = newName; });
-    store.alerts.forEach(alert => { if (alert.zone === oldName) alert.zone = newName; });
-  }
-  store.zones[newName] = zone; persist(); fillZoneSelect(); $("edit-zone").value = newName; loadZone(); $("settings-error").hidden = true; notify(`Instellingen voor Zone ${newName} opgeslagen.`);
-}
-function addZone(event) {
-  event.preventDefault(); const name = $("new-zone-name").value.trim();
-  if (!name) return notify("Vul een zonenaam in.");
-  if (Object.keys(store.zones).some(zone => zone.toLowerCase() === name.toLowerCase())) return notify("Er bestaat al een zone met deze naam.");
-  const template = structuredClone(START_ZONES.Noord);
-  template.greenhouse = $("new-greenhouse-type").value; template.crop = $("new-crop-type").value;
-  store.zones[name] = template;
-  store.historyByZone[name] = {};
-  Object.entries(TYPES).forEach(([type]) => {
-    const base = type === "temperature" ? 23.1 : type === "humidity" ? 64 : 1012;
-    const amplitude = type === "temperature" ? 1.8 : type === "humidity" ? 5 : 2;
-    store.historyByZone[name][type] = Array.from({ length: 24 }, (_, i) => ({ time: new Date(Date.now() - (23 - i) * 3600000).toISOString(), value: Number((base + Math.sin(i * .55) * amplitude).toFixed(TYPES[type].decimals)) }));
+  if (mode === "sensors") { $("sensor-editor-zone").value = draft.name; $("sensor-editor-zone").addEventListener("change", event => { const name = event.target.value; const zone = store.zones[name]; draft.name = draft.original = name; draft.mapImage = zone.mapImage || ""; draft.markers = store.sensors.filter(s => s.zone === name).map(s => ({ id: s.id, type: s.type, displayName: s.displayName || "", location: { ...(s.location || { x: 50, y: 50 }) } })); renderMapEditor(); }); }
+  const editor = $("wizard-map-editor"), markers = $("wizard-markers");
+  $("add-wizard-sensor").addEventListener("click", () => {
+    draft.markers.push({ id: "", type: "temperature", displayName: "", location: { x: 50, y: 50 } });
+    renderMapEditor();
+    document.querySelector(".sensor-display:last-of-type")?.focus();
   });
-  const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase() || "ZONE";
-  const values = { temperature: 23.1, humidity: 64, pressure: 1012 };
-  Object.entries(TYPES).forEach(([type]) => {
-    const prefix = type === "temperature" ? "T" : type === "humidity" ? "H" : "P";
-    store.sensors.push({ id: `${prefix}-${slug}-${Date.now().toString().slice(-4)}`, zone: name, type, value: values[type], online: true, updated: new Date().toISOString() });
+  draft.markers.forEach((sensor, index) => {
+    const marker = document.createElement("button"); marker.type = "button"; marker.className = "wizard-marker"; marker.style.left = `${sensor.location.x}%`; marker.style.top = `${sensor.location.y}%`; marker.textContent = String(index + 1); marker.title = sensor.displayName || sensor.id || "Nieuwe sensor"; marker.setAttribute("aria-label", `Sensor ${index + 1}: ${marker.title}. Sleep om te verplaatsen`);
+    marker.addEventListener("pointerdown", event => startDrag(event, marker, sensor, editor)); markers.append(marker);
   });
-  persist(); $("add-zone-form").reset(); fillZoneSelect(); $("edit-zone").value = name; loadZone(); applySharedUi(); notify(`Zone ${name} toegevoegd met drie demo-sensoren.`);
-}
-function deleteZone() {
-  const name = $("edit-zone").value; if (Object.keys(store.zones).length <= 1) return notify("Er moet minimaal één zone blijven bestaan.");
-  if (!confirm(`Zone ${name}, de bijbehorende demo-sensoren en meldingen verwijderen?`)) return;
-  delete store.zones[name]; delete store.historyByZone[name]; store.sensors = store.sensors.filter(sensor => sensor.zone !== name); store.alerts = store.alerts.filter(alert => alert.zone !== name);
-  persist(); fillZoneSelect(); applySharedUi(); notify(`Zone ${name} verwijderd.`);
-}
-document.addEventListener("DOMContentLoaded", () => {
-  pageStart(); $("theme").value = store.theme; $("notifications").checked = store.notifications; $("sound-alerts").checked = store.soundAlerts;
-  $("refresh-interval").value = String(store.refreshInterval || 60); fillZoneSelect();
-  $("save-general").addEventListener("click", () => {
-    store.theme = $("theme").value; store.notifications = $("notifications").checked; store.soundAlerts = $("sound-alerts").checked; store.refreshInterval = $("refresh-interval").value;
-    persist(); applySharedUi(); notify("Algemene instellingen opgeslagen.");
+  draft.markers.forEach((sensor, index) => {
+    const row = document.createElement("div"); row.className = "wizard-sensor-row"; row.innerHTML = `<strong>Sensor ${index + 1}</strong><label>Type<select class="form-select sensor-type">${typeOptions}</select></label><label>Naam<input class="form-control sensor-display" maxlength="40" placeholder="${sensor.id || "Bijv. dak sensor"}"></label><button type="button" class="btn btn-outline-danger sensor-remove">Verwijderen</button>`;
+    row.querySelector(".sensor-type").value = sensor.type || "temperature"; row.querySelector(".sensor-display").value = sensor.displayName || ""; row.querySelector(".sensor-type").addEventListener("change", e => sensor.type = e.target.value); row.querySelector(".sensor-display").addEventListener("input", e => sensor.displayName = e.target.value); row.querySelector(".sensor-remove").addEventListener("click", () => { draft.markers.splice(index, 1); renderMapEditor(); }); $("wizard-sensor-list").append(row);
   });
-  $("edit-zone").addEventListener("change", loadZone); $("zone-settings-form").addEventListener("submit", saveZone); $("add-zone-form").addEventListener("submit", addZone); $("delete-zone").addEventListener("click", deleteZone);
-});
+  editor.addEventListener("click", event => { if (event.target !== editor && event.target.tagName !== "IMG" && !event.target.classList.contains("wizard-map-empty")) return; const rect = editor.getBoundingClientRect(); draft.markers.push({ id: "", type: "temperature", displayName: "", location: { x: Math.max(2, Math.min(98, (event.clientX - rect.left) / rect.width * 100)), y: Math.max(3, Math.min(97, (event.clientY - rect.top) / rect.height * 100)) } }); renderMapEditor(); });
+}
+function startDrag(event, marker, sensor, editor) { event.preventDefault(); marker.setPointerCapture(event.pointerId); const move = e => { const rect = editor.getBoundingClientRect(); sensor.location = { x: Math.max(2, Math.min(98, (e.clientX - rect.left) / rect.width * 100)), y: Math.max(3, Math.min(97, (e.clientY - rect.top) / rect.height * 100)) }; marker.style.left = `${sensor.location.x}%`; marker.style.top = `${sensor.location.y}%`; }; marker.addEventListener("pointermove", move); marker.addEventListener("pointerup", () => marker.removeEventListener("pointermove", move), { once: true }); }
+function collectStep() {
+  if (step === 1) { draft.name = $("wizard-name").value.trim(); draft.greenhouse = $("wizard-greenhouse").value; draft.crop = $("wizard-crop").value; if (!draft.name) return "Vul een zonenaam in."; const duplicate = Object.keys(store.zones).some(name => name.toLowerCase() === draft.name.toLowerCase() && name !== draft.original); if (duplicate) return "Er bestaat al een zone met deze naam."; }
+  if (step === 3) { for (const type of Object.keys(TYPES)) { const values = [0, 1, 2, 3].map(i => Number($(`wizard-${type}-${i}`).value)); if (values.some(value => !Number.isFinite(value)) || !values.every((value, i) => i === 0 || values[i - 1] < value)) return `Ongeldige grenswaarden bij ${TYPES[type].label}. Vul vier oplopende getallen in.`; draft.limits[type] = values; } }
+  return "";
+}
+function saveDraft() {
+  const old = draft.original; const name = draft.name; const info = { greenhouse: draft.greenhouse, crop: draft.crop, limits: draft.limits, mapImage: draft.mapImage || "" };
+  if (old && old !== name) { const next = {}; Object.entries(store.zones).forEach(([key, value]) => next[key === old ? name : key] = value); store.zones = next; store.sensors.forEach(s => { if (s.zone === old) s.zone = name; }); store.alerts.forEach(a => { if (a.zone === old) a.zone = name; }); if (store.historyByZone[old]) { store.historyByZone[name] = store.historyByZone[old]; delete store.historyByZone[old]; } }
+  store.zones[name] = info; const existing = store.sensors.filter(s => s.zone === (old || name)); store.sensors = store.sensors.filter(s => s.zone !== name && s.zone !== old); draft.markers.forEach((marker, index) => { const prior = existing[index]; store.sensors.push({ ...(prior || {}), id: prior?.id || `${marker.type === "temperature" ? "T" : marker.type === "humidity" ? "H" : "P"}-${slug(name).slice(0, 8).toUpperCase() || "ZONE"}-${Date.now().toString().slice(-4)}-${index}`, zone: name, type: marker.type, displayName: marker.displayName || "", location: marker.location, value: prior?.value ?? null, online: prior?.online ?? false, updated: prior?.updated || new Date().toISOString() }); }); persist(); modal().hide(); applySharedUi(); notify(mode === "new" ? `Zone ${name} toegevoegd.` : `Instellingen voor Zone ${name} opgeslagen.`); }
+function openWizard(nextMode) { mode = nextMode; step = 1; const name = nextMode === "edit" ? Object.keys(store.zones)[0] : ""; const zone = store.zones[name] || START_ZONES.Noord; draft = { original: name, name, greenhouse: zone.greenhouse, crop: zone.crop, mapImage: zone.mapImage || "", limits: structuredClone(zone.limits), markers: store.sensors.filter(s => s.zone === name).map(s => ({ id: s.id, type: s.type, displayName: s.displayName || "", location: { ...(s.location || { x: 50, y: 50 }) } })) }; $("wizard-title").textContent = nextMode === "new" ? "Zone toevoegen" : "Zone wijzigen"; renderStep(); modal().show(); }
+function openSensorEditor() { mode = "sensors"; step = 2; const name = Object.keys(store.zones)[0]; const zone = store.zones[name]; draft = { original: name, name, greenhouse: zone.greenhouse, crop: zone.crop, mapImage: zone.mapImage || "", limits: structuredClone(zone.limits), markers: store.sensors.filter(s => s.zone === name).map(s => ({ id: s.id, type: s.type, displayName: s.displayName || "", location: { ...(s.location || { x: 50, y: 50 }) } })) }; $("wizard-title").textContent = "Sensoren wijzigen"; renderStep(); modal().show(); }
+function saveSensors() { const old = draft.original; const existing = store.sensors.filter(s => s.zone === old); store.sensors = store.sensors.filter(s => s.zone !== old); draft.markers.forEach((marker, index) => store.sensors.push({ ...(existing[index] || {}), id: existing[index]?.id || `S-${Date.now()}-${index}`, zone: old, type: marker.type, displayName: marker.displayName || "", location: marker.location })); persist(); modal().hide(); notify(`Sensoren van Zone ${old} opgeslagen.`); }
+document.addEventListener("DOMContentLoaded", () => { pageStart(); $("theme").value = store.theme; $("notifications").checked = store.notifications; $("sound-alerts").checked = store.soundAlerts; $("refresh-interval").value = String(store.refreshInterval || 60); $("save-general").addEventListener("click", () => { store.theme = $("theme").value; store.notifications = $("notifications").checked; store.soundAlerts = $("sound-alerts").checked; store.refreshInterval = $("refresh-interval").value; persist(); applySharedUi(); notify("Algemene instellingen opgeslagen."); }); $("general-choice").addEventListener("click", () => { $("general-view").hidden = false; $("zone-view").hidden = true; $("general-choice").classList.add("active"); $("zone-choice").classList.remove("active"); }); $("zone-choice").addEventListener("click", () => { $("general-view").hidden = true; $("zone-view").hidden = false; $("zone-choice").classList.add("active"); $("general-choice").classList.remove("active"); }); $("new-zone").addEventListener("click", () => openWizard("new")); $("edit-zone").addEventListener("click", () => openWizard("edit")); $("edit-sensors").addEventListener("click", openSensorEditor); $("wizard-back").addEventListener("click", () => { if (step > 1) { step--; renderStep(); } }); $("wizard-next").addEventListener("click", () => { if (mode === "sensors") { saveSensors(); return; } const error = collectStep(); if (error) { setError(error); return; } setError(); if (step < 3) { step++; renderStep(); } else saveDraft(); }); });

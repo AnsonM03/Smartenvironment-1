@@ -1,4 +1,7 @@
 using Backend.Features.UrbanSense;
+using Microsoft.Data.SqlClient;
+using Backend.Data;
+using Microsoft.EntityFrameworkCore;
 
 DotNetEnv.Env.Load();
 
@@ -42,6 +45,14 @@ builder.Services.AddCors(options =>
     });
 });
 
+var databaseConnection = builder.Configuration
+    .GetConnectionString("SmartEnvironmentDatabase")
+    ?? throw new InvalidOperationException(
+        "De verbindingsstring SmartEnvironmentDatabase ontbreekt.");
+
+builder.Services.AddDbContext<SmartEnvironmentDbContext>(options =>
+    options.UseSqlServer(databaseConnection));
+
 var app = builder.Build();
 
 app.UseCors("Frontend");
@@ -50,6 +61,44 @@ app.MapGet("/", () => Results.Ok(new
 {
     bericht = "Smart Environment backend werkt!"
 }));
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/api/health/database", async (
+        IConfiguration configuration,
+        ILogger<Program> logger,
+        CancellationToken cancellationToken) =>
+    {
+        var connectionString =
+            configuration.GetConnectionString("SmartEnvironmentDatabase");
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return Results.Problem(
+                title: "De verbindingsstring SmartEnvironmentDatabase ontbreekt.",
+                statusCode: 503);
+        }
+
+        try
+        {
+            await using var connection = new SqlConnection(connectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            await using var command = new SqlCommand("SELECT 1", connection);
+            await command.ExecuteScalarAsync(cancellationToken);
+
+            return Results.Ok(new { status = "verbonden" });
+        }
+        catch (SqlException exception)
+        {
+            logger.LogWarning(exception, "Azure SQL-verbindingstest mislukt.");
+
+            return Results.Problem(
+                title: "Verbinding met Azure SQL mislukt. Bekijk de backendterminal.",
+                statusCode: 503);
+        }
+    });
+}
 
 app.MapUrbanEndpoints();
 app.Run();
