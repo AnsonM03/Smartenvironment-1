@@ -1,5 +1,7 @@
 
-/* Smart Greenhouse — prototype stylesheet */
+/* ========================================
+   SMART GREENHOUSE — PROTOTYPE STYLESHEET
+======================================== */
 
 :root {
   color-scheme: light;
@@ -39,10 +41,17 @@ body[data-theme="dark"] {
   --shadow: 0 2px 8px rgb(0 0 0 / 10%);
 }
 
-body[data-theme="light"] { color-scheme: light; }
+body[data-theme="light"] {
+  color-scheme: light;
+}
 
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
 
 body {
   min-height: 100vh;
@@ -55,10 +64,24 @@ body {
   transition: background-color .15s, color .15s;
 }
 
-[hidden] { display: none !important; }
-a { color: var(--accent); text-underline-offset: 3px; }
-a:hover { color: var(--text); }
-button, input, select { font: inherit; }
+[hidden] {
+  display: none !important;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--text);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
 
 button:focus-visible,
 a:focus-visible,
@@ -70,7 +93,9 @@ svg circle:focus-visible {
   outline-offset: 3px;
 }
 
-/* NAVIGATIE */
+/* ========================================
+   NAVIGATIE
+======================================== */
 
 .topbar {
   background: var(--surface);
@@ -78,7 +103,9 @@ svg circle:focus-visible {
   padding: 0;
 }
 
-.topbar .navbar { min-height: 72px; }
+.topbar .navbar {
+  min-height: 72px;
+}
 
 .brand {
   color: var(--text) !important;
@@ -122,8 +149,13 @@ svg circle:focus-visible {
   box-shadow: inset 0 -2px var(--accent);
 }
 
-.navbar-toggler { border-color: var(--edge); }
-.navbar-toggler-icon { filter: grayscale(1); }
+.navbar-toggler {
+  border-color: var(--edge);
+}
+
+.navbar-toggler-icon {
+  filter: grayscale(1);
+}
 
 .dashboard-link {
   display: inline-flex;
@@ -170,19 +202,30 @@ body[data-theme="light"] .alert-banner {
   color: #65440c;
 }
 
-.alert-banner:hover { filter: brightness(1.05); }
+.alert-banner:hover {
+  filter: brightness(1.05);
+}
 
-/* PAGINA-INDELING */
+/* ========================================
+   PAGINA-INDELING
+======================================== */
 
 .container-main {
   max-width: 1240px;
   padding-bottom: 64px;
 }
 
-.home { padding-top: clamp(38px, 7vw, 76px); }
-.page { padding-top: 34px; }
+.home {
+  padding-top: clamp(38px, 7vw, 76px);
+}
 
-h1, h2, h3 {
+.page {
+  padding-top: 34px;
+}
+
+h1,
+h2,
+h3 {
   color: var(--text);
   letter-spacing: -.025em;
 }
@@ -211,7 +254,9 @@ h3 {
   margin: 0 0 8px;
 }
 
-p { max-width: 78ch; }
+p {
+  max-width: 78ch;
+}
 
 .rule {
   height: 1px;
@@ -219,9 +264,13 @@ p { max-width: 78ch; }
   margin: 23px 0;
 }
 
-.hint { color: var(--muted) !important; }
+.hint {
+  color: var(--muted) !important;
+}
 
-/* STATISTIEKEN */
+/* ========================================
+   STATISTIEKEN
+======================================== */
 
 .stat-strip {
   display: grid;
@@ -241,8 +290,14 @@ p { max-width: 78ch; }
   min-width: 0;
 }
 
-.stat + .stat { border-left: 1px solid var(--edge); }
-.stat:hover { background: var(--surface-raised); color: var(--text); }
+.stat + .stat {
+  border-left: 1px solid var(--edge);
+}
+
+.stat:hover {
+  background: var(--surface-raised);
+  color: var(--text);
+}
 
 .stat strong {
   display: block;
@@ -259,12 +314,21 @@ p { max-width: 78ch; }
   line-height: 1.4;
 }
 
-.warn-text { color: var(--warning) !important; }
-.good-text { color: var(--good) !important; }
+.warn-text {
+  color: var(--warning) !important;
+}
 
-/* DASHBOARD FUNCTIES */
+.good-text {
+  color: var(--good) !important;
+}
 
-.features { margin-top: 26px; }
+/* ========================================
+   DASHBOARD FUNCTIES
+======================================== */
+
+.features {
+  margin-top: 26px;
+}
 
 .feature {
   position: relative;
@@ -328,9 +392,13 @@ p { max-width: 78ch; }
   --fill: var(--surface);
 }
 
-.feature-climate { opacity: .7; }
+.feature-climate {
+  opacity: .7;
+}
 
-/* PANELEN */
+/* ========================================
+   PANELEN
+======================================== */
 
 .panel {
   background: var(--surface);
@@ -451,7 +519,9 @@ p { max-width: 78ch; }
   font-size: .9rem;
 }
 
-.back:hover { color: var(--accent); }
+.back:hover {
+  color: var(--accent);
+}
 
 .demo-tag {
   display: inline-flex;
@@ -472,9 +542,12 @@ p { max-width: 78ch; }
   margin-top: 7px;
 }
 
-/* FORMULIEREN */
+/* ========================================
+   FORMULIEREN
+======================================== */
 
-.form-control, .form-select {
+.form-control,
+.form-select {
   color: var(--text);
   background-color: var(--field);
   border: 1px solid var(--edge);
@@ -487,7 +560,8 @@ p { max-width: 78ch; }
   opacity: .8;
 }
 
-.form-control:focus, .form-select:focus {
+.form-control:focus,
+.form-select:focus {
   color: var(--text);
   background-color: var(--field);
   border-color: var(--accent);
@@ -515,7 +589,9 @@ p { max-width: 78ch; }
   font-weight: 600;
 }
 
-/* KNOPPEN */
+/* ========================================
+   KNOPPEN
+======================================== */
 
 .btn {
   border-radius: 5px;
@@ -542,7 +618,8 @@ p { max-width: 78ch; }
   border: 1px solid var(--edge);
 }
 
-.btn-choice:hover, .btn-choice.active {
+.btn-choice:hover,
+.btn-choice.active {
   color: var(--text);
   background: var(--surface-raised);
   border-color: var(--accent);
@@ -559,7 +636,9 @@ p { max-width: 78ch; }
   border-color: #8c302c;
 }
 
-/* TABELLEN */
+/* ========================================
+   TABELLEN
+======================================== */
 
 .table {
   --bs-table-color: var(--table-color);
@@ -581,7 +660,8 @@ p { max-width: 78ch; }
   border-bottom-width: 1px;
 }
 
-.table td, .table th {
+.table td,
+.table th {
   padding: 13px 12px;
   vertical-align: middle;
 }
@@ -590,9 +670,13 @@ p { max-width: 78ch; }
   --bs-table-bg-state: var(--row-hover);
 }
 
-.table-responsive { border-radius: 4px; }
+.table-responsive {
+  border-radius: 4px;
+}
 
-/* SENSORSTATUSSEN */
+/* ========================================
+   SENSORSTATUSSEN
+======================================== */
 
 .status {
   display: inline-flex;
@@ -614,19 +698,94 @@ p { max-width: 78ch; }
   background: currentColor;
 }
 
-.status-good { color: var(--good); }
-.status-warning { color: var(--warning); }
-.status-danger { color: var(--danger); }
-.status-stale, .status-offline { color: var(--muted); }
+.status-good {
+  color: var(--good);
+}
 
-/* GRAFIEKEN */
+.status-warning {
+  color: var(--warning);
+}
+
+.status-danger {
+  color: var(--danger);
+}
+
+.status-stale,
+.status-offline {
+  color: var(--muted);
+}
+
+/* ========================================
+   INTERACTIEVE HISTORISCHE GRAFIEK
+======================================== */
 
 .chart-wrap {
   position: relative;
-  width: 100%;
   display: grid;
+  width: 100%;
   gap: 18px;
 }
+
+/* DRIE MEETWAARDE-KNOPPEN */
+
+.chart-metric-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 20px;
+}
+
+.metric-button {
+  min-width: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--edge);
+  border-bottom: 3px solid var(--edge);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: .88rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background-color .15s,
+    border-color .15s,
+    color .15s,
+    box-shadow .15s;
+}
+
+.metric-button[data-metric="temperature"] {
+  --metric-color: #e58b48;
+}
+
+.metric-button[data-metric="humidity"] {
+  --metric-color: #4b9bd4;
+}
+
+.metric-button[data-metric="pressure"] {
+  --metric-color: #9b83d5;
+}
+
+.metric-button:hover {
+  background: var(--surface-raised);
+  color: var(--text);
+  border-color: var(--metric-color);
+}
+
+.metric-button.active {
+  color: var(--text);
+  background: var(--surface-raised);
+  border-color: var(--metric-color);
+  border-bottom-color: var(--metric-color);
+  box-shadow: inset 0 0 0 1px var(--metric-color);
+}
+
+.metric-button:focus-visible {
+  outline: 3px solid var(--warning);
+  outline-offset: 3px;
+}
+
+/* Grafieksectie */
 
 .zone-chart {
   min-width: 0;
@@ -643,8 +802,9 @@ p { max-width: 78ch; }
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 4px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
 }
 
 .zone-chart-heading h3 {
@@ -652,81 +812,111 @@ p { max-width: 78ch; }
   font-size: .98rem;
 }
 
-.metric-chart-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+.zone-chart-heading .hint {
+  font-size: .8rem;
 }
 
+/* Grafiekkaart */
+
 .metric-chart {
+  position: relative;
   min-width: 0;
-  border: 1px solid var(--edge);
-  padding: 11px 10px 4px;
+  padding: 14px 12px 8px;
   background: color-mix(in srgb, var(--surface) 82%, var(--surface-raised));
+  border: 1px solid var(--edge);
+  border-radius: 4px;
 }
 
 .metric-chart-title {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  font-size: .88rem;
-  margin-bottom: 2px;
+  margin-bottom: 8px;
+  font-size: .9rem;
 }
 
-.chart-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  color: var(--muted);
-  font-size: .75rem;
-  margin-bottom: 4px;
+.metric-chart-title strong {
+  color: var(--text);
+  font-weight: 650;
 }
 
-.chart-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.metric-chart-title span {
+  font-size: .8rem;
 }
 
-.legend-swatch {
-  display: inline-block;
-  width: 18px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--good);
-}
-
-.legend-warning { background: var(--warning); }
-.legend-danger { background: var(--danger); }
-
-.legend-threshold {
-  height: 0;
-  border-top: 2px dashed var(--danger);
-  background: transparent;
-}
+/* SVG-grafiek */
 
 .history-chart {
   display: block;
   width: 100%;
   max-width: 100%;
   height: auto;
+  overflow: visible;
 }
+
+.history-chart text {
+  font-family: inherit;
+  user-select: none;
+}
+
+.history-chart circle {
+  cursor: pointer;
+}
+
+.history-chart .chart-point {
+  cursor: pointer;
+  transition: r 120ms ease, stroke-width 120ms ease;
+}
+
+.history-chart .chart-point:hover,
+.history-chart .chart-point:focus {
+  r: 7;
+  stroke-width: 3;
+  outline: none;
+}
+
+.history-chart .chart-point-hitarea {
+  cursor: pointer;
+}
+
+/* Geen historische gegevens */
+
+.chart-empty {
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+  font-size: .9rem;
+  background: var(--surface-raised);
+  border: 1px dashed var(--edge);
+  border-radius: 4px;
+}
+
+/* Details onder de grafiek */
 
 .chart-detail {
   color: var(--muted);
   font-size: .88rem;
-  margin-top: 12px;
+  margin-top: 14px;
   min-height: 1.5em;
+  line-height: 1.5;
 }
+
+/* Tooltip bij een meetpunt */
 
 .chart-tooltip {
   position: fixed;
   z-index: 1100;
-  max-width: min(250px, calc(100vw - 16px));
-  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 11px 14px;
   color: var(--text);
   background: var(--surface-raised);
   border: 1px solid var(--accent);
+  border-radius: 5px;
   box-shadow: 0 5px 16px rgb(0 0 0 / 18%);
   font-size: .78rem;
   line-height: 1.4;
@@ -734,15 +924,38 @@ p { max-width: 78ch; }
   transform: translateY(-2px);
 }
 
-.chart-tooltip[aria-hidden="true"] { display: none; }
-.chart-tooltip strong, .chart-tooltip span { display: block; }
+.chart-tooltip[aria-hidden="true"] {
+  display: none;
+}
+
+.chart-tooltip[aria-hidden="false"],
+.chart-tooltip.chart-tooltip-visible {
+  display: flex;
+}
+
+.chart-tooltip strong {
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.chart-tooltip-time {
+  color: var(--muted);
+}
 
 .chart-tooltip-value {
   color: var(--accent);
+  font-size: 1rem;
   font-weight: 700;
   margin-top: 2px;
 }
 
+.chart-tooltip-status {
+  color: var(--muted);
+  font-size: .75rem;
+}
+
+/* ========================================
+   WAARSCHUWINGEN
 .alert-detail-data {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -768,8 +981,14 @@ p { max-width: 78ch; }
   border-bottom: 1px solid var(--edge);
 }
 
-.warning-card:first-child { padding-top: 0; }
-.warning-card:last-child { border-bottom: 0; padding-bottom: 0; }
+.warning-card:first-child {
+  padding-top: 0;
+}
+
+.warning-card:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
 
 .warning-card p {
   margin: 5px 0 12px;
@@ -783,9 +1002,17 @@ p { max-width: 78ch; }
   justify-content: flex-end;
 }
 
-.small-action { white-space: nowrap; }
-.threshold-title { font-size: 1rem; margin-bottom: 12px; }
+.small-action {
+  white-space: nowrap;
+}
 
+.threshold-title {
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+
+/* ========================================
+   FOOTER
 .settings-choice { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .settings-choice .btn-choice.active { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
 .zone-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -828,7 +1055,9 @@ p { max-width: 78ch; }
   border: 1px solid var(--edge);
 }
 
-.toast-container { z-index: 1090; }
+.toast-container {
+  z-index: 1090;
+}
 
 hr {
   border-color: var(--edge);
@@ -842,9 +1071,13 @@ hr {
   font-size: .68rem;
 }
 
-.visually-hidden { position: absolute !important; }
+.visually-hidden {
+  position: absolute !important;
+}
 
-/* OVERIGE STYLING */
+/* ========================================
+   OVERIGE STYLING
+======================================== */
 
 .eyebrow {
   color: var(--accent);
@@ -886,21 +1119,14 @@ hr {
   padding-left: 14px;
 }
 
-.severity-offline, .severity-stale {
+.severity-offline,
+.severity-stale {
   border-left: 3px solid var(--muted);
   padding-left: 14px;
 }
 
-.btn-choice[data-metric="temperature"] { border-bottom: 2px solid #e58b48; }
-.btn-choice[data-metric="humidity"] { border-bottom: 2px solid #4b9bd4; }
-.btn-choice[data-metric="pressure"] { border-bottom: 2px solid #9b83d5; }
-
-.history-chart text { font-family: inherit; }
-.history-chart circle { cursor: pointer; }
-.history-chart circle:hover { r: 6; }
-
 /* ========================================
-   NIEUW: ZONE-OVERZICHT
+   ZONE-OVERZICHT
 ======================================== */
 
 .zone-grid {
@@ -941,7 +1167,7 @@ hr {
   box-shadow: 0 0 0 1px var(--accent);
 }
 
-/* FOTO VAN DE ZONE */
+/* Afbeelding van de zone */
 
 .zone-card-media {
   display: grid;
@@ -966,7 +1192,7 @@ hr {
   text-align: center;
 }
 
-/* TEKST ONDER DE FOTO */
+/* Tekst onder de afbeelding */
 
 .zone-card-body {
   display: grid;
@@ -996,7 +1222,7 @@ hr {
   font-size: 1.35rem;
 }
 
-/* DETAILWEERGAVE */
+/* Detailweergave */
 
 .zone-details-header {
   scroll-margin-top: 20px;
@@ -1015,7 +1241,9 @@ hr {
 ======================================== */
 
 @media (min-width: 992px) {
-  .home { padding-top: 58px; }
+  .home {
+    padding-top: 58px;
+  }
 }
 
 @media (max-width: 991.98px) {
@@ -1052,7 +1280,9 @@ hr {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .stat { padding: 16px; }
+  .stat {
+    padding: 16px;
+  }
 
   .stat:nth-child(3) {
     border-left: 0;
@@ -1063,20 +1293,35 @@ hr {
     border-top: 1px solid var(--edge);
   }
 
-  .page { padding-top: 24px; }
+  .page {
+    padding-top: 24px;
+  }
 
   .warning-card {
     flex-direction: column;
     gap: 12px;
   }
 
-  .actions { justify-content: flex-start; }
-  .panel { padding: 16px; }
-  .chart-wrap { gap: 16px; }
+  .actions {
+    justify-content: flex-start;
+  }
 
-  .metric-chart-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+  .panel {
+    padding: 16px;
+  }
+
+  .chart-wrap {
+    gap: 16px;
+  }
+
+  .chart-metric-controls {
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .metric-button {
+    padding: 10px 5px;
+    font-size: .75rem;
   }
 
   .zone-chart {
@@ -1084,6 +1329,15 @@ hr {
     overflow: hidden;
   }
 
+  .metric-chart {
+    padding: 10px 8px 6px;
+  }
+
+  .chart-tooltip {
+    max-width: calc(100vw - 16px);
+    padding: 9px 11px;
+    font-size: .74rem;
+  }
   .history-chart { min-width: 0; }
 
   .sensor-location-row {
@@ -1103,16 +1357,39 @@ hr {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .zone-chart-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .metric-chart-title {
+    font-size: .85rem;
+  }
+
+  .metric-button {
+    overflow-wrap: anywhere;
   .alert-detail-data {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
+/* ========================================
+   TOEGANKELIJKHEID
+======================================== */
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
     animation-duration: .01ms !important;
+  }
+
+  .chart-tooltip,
+  .history-chart .chart-point,
+  .zone-card {
+    transition: none;
   }
 }
 
