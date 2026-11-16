@@ -66,12 +66,11 @@
         </section>
 
         <!-- SENSORGEGEVENS VAN GESELECTEERDE ZONE -->
-        <section id="zone-data-section"
-            aria-labelledby="zone-detail-title" hidden>
+        <section id="zone-data-section" aria-labelledby="zone-detail-title" hidden>
 
             <div class="zone-details-header mb-3">
-                <button id="back-to-zones" type="button"
-                    class="btn btn-choice mb-3" aria-label="Terug naar de zonekaarten">
+                <button id="back-to-zones" type="button" class="btn btn-choice mb-3"
+                    aria-label="Terug naar de zonekaarten">
                     ← Terug naar zones
                 </button>
                 <h2 id="zone-detail-title">
@@ -94,13 +93,16 @@
                     </div>
                 </div>
                 <div class="sensor-iso-view" id="sensor-iso-view" role="region" aria-label="Isometrische kas">
-                    <svg id="sensor-iso-svg" viewBox="0 0 1000 760" aria-label="Isometrische kas met aanklikbare sensoren" role="group">
+                    <svg id="sensor-iso-svg" viewBox="0 0 1000 760"
+                        aria-label="Isometrische kas met aanklikbare sensoren" role="group">
                         <image id="sensor-iso-image" href="img/glazen-kas-isometrisch.svg" width="1000" height="760" />
                         <g id="iso-sensor-markers" aria-label="Sensoren in de kas"></g>
                     </svg>
                 </div>
-                <div id="sensor-iso-placeholder" class="sensor-iso-placeholder" role="status" hidden>Geen isometrische kas beschikbaar voor deze zone.</div>
-                <p class="hint map-view-hint" id="map-view-hint">Isometrische conceptweergave (niet op schaal). Sensorposities worden berekend met de opgeslagen X- en Y-coördinaten.</p>
+                <div id="sensor-iso-placeholder" class="sensor-iso-placeholder" role="status" hidden>Geen isometrische
+                    kas beschikbaar voor deze zone.</div>
+                <p class="hint map-view-hint" id="map-view-hint">Isometrische conceptweergave (niet op schaal).
+                    Sensorposities worden berekend met de opgeslagen X- en Y-coördinaten.</p>
                 <div class="sensor-map-legend" aria-label="Legenda sensorstatus">
                     <span><i class="legend-dot legend-good"></i> Optimaal</span>
                     <span><i class="legend-dot legend-warning"></i> Waarschuwing</span>
@@ -254,7 +256,8 @@
 
 
     <!-- US3.3: sensor bekijken en aanpassen (browserdemo) -->
-    <div class="modal fade" id="sensor-detail-modal" tabindex="-1" aria-labelledby="sensor-detail-title" aria-hidden="true">
+    <div class="modal fade" id="sensor-detail-modal" tabindex="-1" aria-labelledby="sensor-detail-title"
+        aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
@@ -283,16 +286,23 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="sensor-edit-x">Sensorpositie X (%)</label>
-                                <input class="form-control" id="sensor-edit-x" type="number" min="0" max="100" step="any" required>
+                                <input class="form-control" id="sensor-edit-x" type="number" min="0" max="100"
+                                    step="any" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="sensor-edit-y">Sensorpositie Y (%)</label>
-                                <input class="form-control" id="sensor-edit-y" type="number" min="0" max="100" step="any" required>
+                                <input class="form-control" id="sensor-edit-y" type="number" min="0" max="100"
+                                    step="any" required>
                             </div>
-                            <div class="col-md-6"><span class="hint">Type sensor</span><div id="sensor-edit-type" class="fw-semibold"></div></div>
-                            <div class="col-md-6"><span class="hint">Laatste meetwaarde</span><div id="sensor-edit-value" class="fw-semibold"></div></div>
+                            <div class="col-md-6"><span class="hint">Type sensor</span>
+                                <div id="sensor-edit-type" class="fw-semibold"></div>
+                            </div>
+                            <div class="col-md-6"><span class="hint">Laatste meetwaarde</span>
+                                <div id="sensor-edit-value" class="fw-semibold"></div>
+                            </div>
                         </div>
-                        <p id="sensor-detail-error" class="text-danger fw-bold mt-3 mb-0" role="alert" aria-live="polite"></p>
+                        <p id="sensor-detail-error" class="text-danger fw-bold mt-3 mb-0" role="alert"
+                            aria-live="polite"></p>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Sluiten</button>
@@ -303,10 +313,41 @@
         </div>
     </div>
 
+    <!-- CUSTOM ZONE DELETE ALERT -->
+    <div class="modal fade" id="delete-zone-modal" tabindex="-1" aria-labelledby="delete-zone-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="delete-zone-title">
+                        Zone verwijderen
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Sluiten"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p id="delete-zone-message" class="mb-0">
+                        Weet je zeker dat je deze zone wilt verwijderen?
+                    </p>
+                    <p class="text-danger small mt-3 mb-0">
+                        Deze actie kan niet ongedaan worden gemaakt.
+                    </p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        Annuleren
+                    </button>
+                    <button type="button" class="btn btn-danger" id="confirm-zone-delete">
+                        Zone verwijderen
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- TOASTMELDINGEN -->
     <div class="toast-container position-fixed bottom-0 end-0 p-3">
-        <div id="app-toast" class="toast app-toast"
-            role="status" aria-live="polite">
+        <div id="app-toast" class="toast app-toast" role="status" aria-live="polite">
             <div class="toast-body" id="toast-message"></div>
         </div>
     </div>
@@ -376,4 +417,5 @@
 <script src="js/sensors.js" type="module"></script>
 >>>>>>> main
 </body>
+
 </html>
