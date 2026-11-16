@@ -1,79 +1,14 @@
 <!doctype html>
 <html lang="nl">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Smart Greenhouse | Dashboard</title>
-    <link href="assets/bootstrap.min.css" rel="stylesheet">
-    <link href="css/app.css" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Greenhouse</title>
+  <link rel="stylesheet" href="/assets/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/app.css">
 </head>
-<body data-theme="dark">
-    <header class="topbar">
-        <nav class="navbar navbar-expand-lg" aria-label="Hoofdnavigatie">
-            <div class="container-fluid px-3 px-md-5">
-                <a class="brand" href="index.html">Smart Greenhouse</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navigation"
-                    aria-controls="navigation" aria-expanded="false" aria-label="Open navigatie">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="navigation">
-                    <div class="navbar-nav ms-auto gap-lg-3 align-items-lg-center">
-                        <a class="nav-link dashboard-link" href="index.html" aria-label="Dashboard" title="Dashboard">
-                            <svg class="dashboard-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
-                            </svg>
-                        </a>
-                        <a class="nav-link" href="sensors.html">Sensordata</a>
-                        <a class="nav-link" href="alerts.html">Waarschuwingen <span class="badge text-bg-warning" id="nav-alert-count">0</span></a>
-                        <a class="nav-link" href="settings.html">Instellingen</a>
-                        <a class="nav-link" href="management.html" data-admin-only>Beheer</a>
-                        <select class="role-picker ms-lg-1" id="demo-role" aria-label="Demo-gebruikersrol (geen echte authenticatie)">
-                            <option value="owner">Mark — Owner</option>
-                            <option value="admin">Liam — Beheerder</option>
-                            <option value="user">Sanne — Gebruiker</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <button id="alert-banner" class="alert-banner" type="button" hidden>
-        ⚠️ <span id="banner-text">Waarschuwingen bekijken</span> →
-    </button>
-    <main class="container container-main">
-        <section class="home" aria-labelledby="page-title">
-            <p class="eyebrow">KASMONITORING / PROTOTYPE</p>
-            <h1 id="page-title">Inzicht in het klimaat van de kas</h1>
-            <p class="hint home-intro">Bekijk de meetwaarden per zone, controleer afwijkingen en volg eerdere metingen. Alle waarden in deze versie zijn lokale demo-data.</p>
-            <div class="rule"></div>
-            <div class="stat-strip" aria-label="Kasoverzicht">
-                <a class="stat" href="sensors.html"><strong id="count-zones">2</strong><span>Actieve zones</span></a>
-                <a class="stat" href="sensors.html?status=good"><strong id="count-online">0</strong><span>Sensoren online</span></a>
-                <a class="stat" href="alerts.html"><strong class="warn-text" id="count-alerts">0</strong><span class="warn-text">Open waarschuwingen</span></a>
-                <a class="stat" href="sensors.html"><strong class="good-text">DEMO</strong><span id="home-sync">Laatste sync</span></a>
-            </div>
-            <div class="rule mt-4"></div>
-            <div class="row g-4 features">
-                <div class="col-12 col-lg-6">
-                    <a class="feature feature-sensors" href="sensors.html"><span class="feature-icon" aria-hidden="true">01</span><span><strong>Sensordata inzien</strong><small>Live-overzicht, zonefilter, historische grafieken en sensorstatus.</small></span><span class="arrow">→</span></a>
-                </div>
-                <div class="col-12 col-lg-6" data-admin-only>
-                    <a class="feature feature-admin" href="management.html"><span class="feature-icon" aria-hidden="true">02</span><span><strong>Beheer</strong><small>Gebruikers, rollen en toegang. Alleen voor admins.</small></span><span class="arrow">→</span></a>
-                </div>
-                <div class="col-12 col-lg-6">
-                    <a class="feature feature-settings" href="settings.html"><span class="feature-icon" aria-hidden="true">03</span><span><strong>Instellingen</strong><small>Grenswaarden per zone, gewas, kastype en weergave.</small></span><span class="arrow">→</span></a>
-                </div>
-                <div class="col-12">
-                    <aside class="prototype-note" aria-label="Status van dit prototype"><strong>Over deze demo</strong><p>De waarden en meldingen worden lokaal gesimuleerd. Er is nog geen verbinding met echte sensoren, accounts of een backend.</p></aside>
-                </div>
-            </div>
-        </section>
-    </main>
-    <footer class="footer">© <span id="year"></span> Smart Greenhouse · HBO-ICT prototype</footer>
-    <div class="toast-container position-fixed bottom-0 end-0 p-3">
-        <div id="app-toast" class="toast app-toast" role="status" aria-live="polite"><div class="toast-body" id="toast-message"></div></div>
-    </div>
-    <script src="assets/bootstrap.bundle.min.js"></script>
-    <script type="module" src="js/home.js"></script>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

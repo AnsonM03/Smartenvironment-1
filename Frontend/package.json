@@ -1,0 +1,8 @@
+{
+  "name": "smart-greenhouse-react",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite --host localhost --port 3000 --strictPort", "build": "vite build" },
+  "dependencies": { "react": "19.2.7", "react-dom": "19.2.7" },
+  "devDependencies": { "vite": "4.5.14" }
+}
