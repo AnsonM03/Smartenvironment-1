@@ -29,7 +29,6 @@ function renderCategorySelection() {
   const selected = CATEGORIES.filter(key => $(`beheer-${key}`).checked);
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(selected)); } catch { /* Browser storage unavailable. */ }
   ['gebruikers', 'sensoren', 'zones', 'waarschuwingen', 'instellingen'].forEach(key => { $(`beheer-panel-${key}`).hidden = !selected.includes(key); });
-  $('beheer-panel-gebruiker-toevoegen').hidden = !selected.includes('gebruikers') || $('beheer-panel-gebruiker-toevoegen').dataset.open !== 'true';
   $('beheer-empty').hidden = selected.length !== 0;
   $('beheer-selected-count').textContent = `${selected.length} ${selected.length === 1 ? 'onderdeel' : 'onderdelen'} geselecteerd`;
 }
@@ -205,12 +204,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('next-users').addEventListener('click', () => { store.userPage++; renderUsers(); });
   $('user-form').addEventListener('submit', addUser);
   $('user-editor-form').addEventListener('submit', saveEditedUser);
-  $('toggle-add-user').addEventListener('click', () => {
-    const panel = $('beheer-panel-gebruiker-toevoegen');
-    panel.dataset.open = panel.dataset.open === 'true' ? 'false' : 'true';
-    renderCategorySelection();
-    if (!panel.hidden) { panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); $('user-name').focus({ preventScroll: true }); }
-  });
+  $('new-user-modal').addEventListener('shown.bs.modal', () => $('user-name').focus());
   if (!isOwner()) { $('user-new-role').value = 'Viewer'; $('user-new-role').disabled = true; }
   restoreCategories();
   CATEGORIES.forEach(key => $(`beheer-${key}`).addEventListener('change', renderCategorySelection));

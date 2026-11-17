@@ -52,7 +52,10 @@
 <div>
 <h2 id="zones-heading">Zones van de kas</h2>
 </div>
+<div class="d-flex flex-wrap align-items-center gap-2">
 <span class="hint" id="zone-count"></span>
+<button class="btn btn-green" id="refresh-sensors-top" type="button">Vernieuwen</button>
+</div>
 </div>
 <!-- KAARTEN WORDEN DOOR JAVASCRIPT TOEGEVOEGD -->
 <div aria-label="Beschikbare zones" class="zone-grid" id="zone-grid"></div>
@@ -115,6 +118,7 @@
 <option value="Noord">Zone Noord</option>
 <option value="Zuid">Zone Zuid</option>
 </select>
+<button class="btn btn-green" id="refresh-chart" type="button">Vernieuwen</button>
 </div>
 </div>
 <div aria-live="polite" class="chart-wrap"></div>

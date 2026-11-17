@@ -1498,6 +1498,8 @@ document.addEventListener("DOMContentLoaded", () => {
     "click",
     refresh
   );
+  $("refresh-sensors-top").addEventListener("click", refresh);
+  $("refresh-chart").addEventListener("click", refresh);
 
   // CHECKBOXEN EN BULKACTIES (frontend-demo; optioneel in oudere HTML)
   const selectAll = $("select-all-sensors");
