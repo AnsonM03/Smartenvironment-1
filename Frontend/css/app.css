@@ -1762,3 +1762,101 @@ body .alerts-panel .warning-card > .actions {
   .history-panel .history-chart { min-width: 520px; }
   .history-panel .zone-chart-heading { flex-wrap: wrap; }
 }
+
+
+/* V4.6 – Accessible modal surfaces and clearer management controls in dark mode.
+   Keep the theme tokens on Bootstrap modals, not only on the page body. */
+.modal {
+  --bs-modal-bg: var(--surface);
+  --bs-modal-color: var(--text);
+  --bs-modal-border-color: var(--edge);
+  --bs-modal-header-border-color: var(--edge);
+  --bs-modal-footer-border-color: var(--edge);
+}
+.modal .modal-content {
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  box-shadow: var(--shadow-strong);
+}
+.modal .modal-header, .modal .modal-footer { border-color: var(--edge); }
+.modal .modal-title, .modal .form-label { color: var(--text); }
+.modal .hint { color: var(--muted) !important; }
+.modal .form-control, .modal .form-select {
+  background-color: var(--field);
+  color: var(--text);
+  border-color: var(--edge);
+}
+.modal .form-control:focus, .modal .form-select:focus {
+  background-color: var(--field);
+  color: var(--text);
+  border-color: var(--accent);
+}
+.modal .btn-close { opacity: .8; }
+body[data-theme="dark"] .modal .btn-close { filter: invert(1) grayscale(1); }
+body[data-theme="dark"] .modal .btn-close:hover { opacity: 1; }
+body[data-theme="dark"] .modal .form-select option,
+body[data-theme="dark"] .form-select option,
+body[data-theme="dark"] .role-picker option {
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+/* Management choices: separate clearly from the page and show checked state. */
+body[data-theme="dark"] .beheer-kiezer .beheer-checkbox .beheer-checkbox__tile {
+  background: #28392d;
+  border: 1px solid #57705e;
+  color: #f1f6f0;
+  box-shadow: 0 8px 21px rgba(0,0,0,.22);
+}
+body[data-theme="dark"] .beheer-kiezer .beheer-checkbox .beheer-checkbox__tile strong { color: #f1f6f0; }
+body[data-theme="dark"] .beheer-kiezer .beheer-checkbox .beheer-checkbox__tile small { color: #c9d8ca; }
+body[data-theme="dark"] .beheer-kiezer .beheer-checkbox .beheer-checkbox__tile svg { color: #b4ddc2; }
+body[data-theme="dark"] .beheer-kiezer .beheer-checkbox .beheer-checkbox__check {
+  background: #1b2a20;
+  border-color: #88a491;
+}
+body[data-theme="dark"] .beheer-kiezer .beheer-checkbox .beheer-checkbox__input:checked + .beheer-checkbox__tile {
+  background: #265039;
+  border: 2px solid #9cddb3;
+  box-shadow: 0 0 0 1px rgba(156,221,179,.17), 0 10px 28px rgba(0,0,0,.28);
+}
+body[data-theme="dark"] .beheer-kiezer .beheer-checkbox .beheer-checkbox__input:checked + .beheer-checkbox__tile strong,
+body[data-theme="dark"] .beheer-kiezer .beheer-checkbox .beheer-checkbox__input:checked + .beheer-checkbox__tile svg { color: #e6f9e8; }
+body[data-theme="dark"] .beheer-kiezer .beheer-checkbox .beheer-checkbox__input:checked + .beheer-checkbox__tile .beheer-checkbox__check {
+  background: #a1ddb8;
+  border-color: #a1ddb8;
+  color: #163724;
+}
+body[data-theme="dark"] .selection-bar {
+  background: #2a3b30;
+  border-color: #526b59;
+}
+body[data-theme="dark"] .panel { border-color: #455c4b; }
+body[data-theme="dark"] .table { --bs-table-color: var(--text); --bs-table-bg: transparent; --bs-table-border-color: var(--edge); }
+body[data-theme="dark"] .btn-choice { border-color: #546a59; }
+
+/* Put Alle rollen and Nieuwe gebruiker on one aligned row. */
+#beheer-panel-gebruikers .users-heading { margin-bottom: 13px; }
+#beheer-panel-gebruikers .users-heading h2 { margin: 0; }
+.users-toolbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.users-toolbar-actions .form-select {
+  width: 180px;
+  min-height: 42px;
+  flex: 0 0 auto;
+}
+.users-toolbar-actions .btn {
+  min-height: 42px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+#beheer-panel-gebruikers .users-search { margin-bottom: 13px; }
+#beheer-panel-gebruikers .users-search .form-control { width: min(100%, 360px); }
+@media (max-width: 700px) {
+  #beheer-panel-gebruikers .users-heading { align-items: stretch; }
+  .users-toolbar-actions { width: 100%; justify-content: flex-start; }
+  .users-toolbar-actions .form-select { flex: 1 1 145px; max-width: none; width: auto; }
+  .users-toolbar-actions .btn { flex: 1 1 165px; }
+  #beheer-panel-gebruikers .users-search .form-control { width: 100%; }
+}

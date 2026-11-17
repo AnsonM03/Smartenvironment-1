@@ -45,13 +45,43 @@
 <section class="panel" hidden="" id="beheer-panel-waarschuwingen"><h2>Waarschuwingen</h2><p class="mb-3" id="beheer-alert-summary"></p><a class="btn btn-green btn-inline-arrow" href="alerts.html"><span>Waarschuwingen bekijken</span><svg aria-hidden="true" focusable="false" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></section>
 <section class="panel" hidden="" id="beheer-panel-instellingen"><h2>Instellingen</h2><a class="btn btn-green btn-inline-arrow" href="settings.html"><span>Instellingen openen</span><svg aria-hidden="true" focusable="false" viewbox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg></a></section>
 </div><section class="panel mb-4" id="beheer-panel-gebruikers">
-<div class="section-bar"><div><h2>Gebruikers</h2></div><button class="btn btn-green" data-bs-target="#new-user-modal" data-bs-toggle="modal" id="toggle-add-user" type="button">+ Nieuwe gebruiker</button></div>
-<div class="list-controls"><input aria-label="Zoek gebruikers" class="form-control" id="user-search" placeholder="Zoek op naam of e-mail"/><select aria-label="Filter op rol" class="form-select" id="user-role-filter"><option value="all">Alle rollen</option><option>Owner</option><option>Admin</option><option>Viewer</option></select></div>
+<div class="section-bar users-heading">
+  <h2>Gebruikers</h2>
+  <div class="users-toolbar-actions">
+    <select aria-label="Filter op rol" class="form-select" id="user-role-filter"><option value="all">Alle rollen</option><option>Owner</option><option>Admin</option><option>Viewer</option></select>
+    <button class="btn btn-green" id="toggle-add-user" type="button">+ Nieuwe gebruiker</button>
+  </div>
+</div>
+<div class="list-controls users-search"><input aria-label="Zoek gebruikers" class="form-control" id="user-search" placeholder="Zoek op naam of e-mail"/></div>
 <div class="selection-bar"><span aria-live="polite" id="users-selected-count" role="status">0 geselecteerd</span><div class="selection-actions"><button class="btn btn-choice btn-sm" id="users-select-filtered" type="button">Alles selecteren</button><button class="btn btn-choice btn-sm" id="users-clear" type="button">Wissen</button><button class="btn btn-outline-danger btn-sm" disabled="" id="users-delete" type="button">Verwijder geselecteerde</button></div></div>
 <div class="table-responsive"><table class="table align-middle compact-table"><caption class="visually-hidden">Gebruikers, rollen en acties</caption><thead><tr><th class="selection-column"><input aria-label="Selecteer alle gefilterde gebruikers" class="form-check-input row-check" id="select-all-users" type="checkbox"/></th><th>Naam</th><th>E-mail</th><th>Rol</th><th class="actions-column">Acties</th></tr></thead><tbody id="user-rows"></tbody></table></div>
 <div class="list-footer"><span class="hint" id="user-count"></span><div class="pager"><button class="btn btn-choice btn-sm" id="prev-users" type="button">← Vorige</button><span id="user-page-label">1 / 1</span><button class="btn btn-choice btn-sm" id="next-users" type="button">Volgende →</button></div></div>
 </section>
 </main><footer class="footer">© Smart Greenhouse · HBO-ICT prototype</footer><div class="toast-container position-fixed bottom-0 end-0 p-3"><div aria-live="polite" class="toast app-toast" id="app-toast" role="status"><div class="toast-body" id="toast-message"></div></div></div><script src="assets/bootstrap.bundle.min.js"></script><script src="js/management.js" type="module"></script>
-<div aria-hidden="true" aria-labelledby="new-user-title" class="modal fade" id="new-user-modal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="new-user-title">Nieuwe gebruiker</h2><button aria-label="Sluiten" class="btn-close" data-bs-dismiss="modal" type="button"></button></div><form id="user-form"><div class="modal-body"><p class="hint">Deze gegevens worden alleen in de browser bewaard (demo).</p><label class="form-label" for="user-name">Naam</label><input class="form-control mb-3" id="user-name" maxlength="60" required=""/><label class="form-label" for="user-email">E-mail</label><input class="form-control mb-3" id="user-email" maxlength="120" required="" type="email"/><label class="form-label" for="user-new-role">Rol</label><select class="form-select" id="user-new-role"><option>Viewer</option><option>Admin</option></select><p class="text-danger fw-semibold mt-3 mb-0" hidden="" id="new-user-error" role="alert"></p></div><div class="modal-footer"><button class="btn btn-choice" data-bs-dismiss="modal" type="button">Annuleren</button><button class="btn btn-green" type="submit">Toevoegen</button></div></form></div></div></div>
+<div aria-hidden="true" aria-labelledby="new-user-modal-title" class="modal fade" id="new-user-modal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="new-user-modal-title">Nieuwe gebruiker</h2>
+        <button aria-label="Sluiten" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+      </div>
+      <form id="user-form">
+        <div class="modal-body">
+          <p class="hint">Deze gegevens worden alleen in de browser bewaard (demo).</p>
+          <label class="form-label" for="user-name">Naam</label>
+          <input class="form-control mb-3" id="user-name" maxlength="60" required=""/>
+          <label class="form-label" for="user-email">E-mail</label>
+          <input class="form-control mb-3" id="user-email" maxlength="120" required="" type="email"/>
+          <label class="form-label" for="user-new-role">Rol</label>
+          <select class="form-select" id="user-new-role"><option>Viewer</option><option>Admin</option></select>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-choice" data-bs-dismiss="modal" type="button">Annuleren</button>
+          <button class="btn btn-green" type="submit">Toevoegen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 <div aria-hidden="true" aria-labelledby="user-editor-title" class="modal fade" id="user-editor" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title" id="user-editor-title">Gebruiker</h2><button aria-label="Sluiten" class="btn-close" data-bs-dismiss="modal" type="button"></button></div><form id="user-editor-form"><div class="modal-body"><p class="hint">Deze gegevens worden alleen in de browser bewaard (demo).</p><label class="form-label" for="edit-user-name">Naam</label><input class="form-control mb-3" id="edit-user-name" maxlength="60" required=""/><label class="form-label" for="edit-user-email">E-mail</label><input class="form-control mb-3" id="edit-user-email" maxlength="120" required="" type="email"/><label class="form-label" for="edit-user-role">Rol</label><select class="form-select" id="edit-user-role"><option>Viewer</option><option>Admin</option><option>Owner</option></select><p class="text-danger fw-semibold mt-3 mb-0" hidden="" id="edit-user-error" role="alert"></p></div><div class="modal-footer"><button class="btn btn-choice" data-bs-dismiss="modal" type="button">Sluiten</button><button class="btn btn-green" id="edit-user-save" type="submit">Opslaan</button></div></form></div></div></div>
 </body></html>

@@ -150,6 +150,7 @@ function addUser(event) {
   const role = isOwner() ? $('user-new-role').value : 'Viewer';
   store.users.push({ id: `u-${crypto.randomUUID?.() || Date.now()}`, name, email, role });
   persist(); event.target.reset(); $('user-new-role').value = 'Viewer';
+  bootstrap.Modal.getOrCreateInstance($('new-user-modal')).hide();
   $('user-search').value = ''; $('user-role-filter').value = 'all'; store.userPage = 1;
   renderUsers(); refreshCounts(); notify(`${name} toegevoegd aan de demo.`);
 }
@@ -204,6 +205,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $('next-users').addEventListener('click', () => { store.userPage++; renderUsers(); });
   $('user-form').addEventListener('submit', addUser);
   $('user-editor-form').addEventListener('submit', saveEditedUser);
+  $('toggle-add-user').addEventListener('click', () => {
+    $('user-form').reset();
+    $('user-new-role').value = 'Viewer';
+    bootstrap.Modal.getOrCreateInstance($('new-user-modal')).show();
+  });
   $('new-user-modal').addEventListener('shown.bs.modal', () => $('user-name').focus());
   if (!isOwner()) { $('user-new-role').value = 'Viewer'; $('user-new-role').disabled = true; }
   restoreCategories();
