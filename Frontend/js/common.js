@@ -41,7 +41,11 @@ export function applySharedUi() {
   }
   document.querySelectorAll("[data-admin-only]").forEach(el => { el.hidden = !["owner", "admin"].includes(store.role); });
   const active = activeAlerts();
-  if ($("nav-alert-count")) $("nav-alert-count").textContent = active.length;
+  if ($("nav-alert-count")) {
+    $("nav-alert-count").textContent = active.length > 99 ? '99+' : active.length;
+    $("nav-alert-count").classList.toggle('is-empty', active.length === 0);
+    $("nav-alert-count").parentElement?.setAttribute('aria-label', `Waarschuwingen, ${active.length} actief`);
+  }
   if ($("count-zones")) $("count-zones").textContent = Object.keys(store.zones).length;
   if ($("count-online")) $("count-online").textContent = store.sensors.filter(s => s.online).length;
   if ($("count-alerts")) $("count-alerts").textContent = active.length;
