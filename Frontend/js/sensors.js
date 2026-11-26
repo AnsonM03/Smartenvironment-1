@@ -1037,6 +1037,7 @@ function drawAzureChart() {
       });
     });
   });
+}
 
 // Maak de drie meetwaarde-knoppen aan boven de grafiek.
 function setupChartControls() {
@@ -1197,8 +1198,7 @@ function drawChart() {
 
       svg.setAttribute(
         "aria-label",
-        `${spec.label} historische grafiek voor ${
-          zone === "all" ? "alle zones" : `zone ${zone}`
+        `${spec.label} historische grafiek voor ${zone === "all" ? "alle zones" : `zone ${zone}`
         }`
       );
 
@@ -1214,17 +1214,17 @@ function drawChart() {
       const limits =
         zone === "all"
           ? [
-              0,
-              0,
-              100,
-              type === "temperature"
-                ? 33
-                : type === "humidity"
-                  ? 92
-                  : 1070
-            ]
+            0,
+            0,
+            100,
+            type === "temperature"
+              ? 33
+              : type === "humidity"
+                ? 92
+                : 1070
+          ]
           : store.zones[zone]?.limits?.[type] ||
-            [0, 0, 100, 110];
+          [0, 0, 100, 110];
 
       // Zowel de ondergrens als de bovengrens ophalen.
       const dangerLow = limits[0];
@@ -1511,9 +1511,9 @@ function drawChart() {
           const top = above
             ? anchor.top - tip.height - gap
             : Math.min(
-                window.innerHeight - tip.height - 8,
-                anchor.bottom + gap
-              );
+              window.innerHeight - tip.height - 8,
+              anchor.bottom + gap
+            );
 
           tooltip.style.left = `${left}px`;
           tooltip.style.top = `${Math.max(8, top)}px`;
@@ -1555,11 +1555,10 @@ function drawChart() {
   });
 
   $("chart-detail").textContent = rendered
-    ? `Historische metingen | ${
-        selectedZone === "all"
-          ? "alle zones"
-          : `Zone ${selectedZone}`
-      } | gesimuleerde demo-data`
+    ? `Historische metingen | ${selectedZone === "all"
+      ? "alle zones"
+      : `Zone ${selectedZone}`
+    } | gesimuleerde demo-data`
     : "Nog geen historische demo-metingen.";
 }
 
