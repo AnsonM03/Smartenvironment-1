@@ -1135,7 +1135,7 @@ function drawAzureChart() {
   });
 }
 
-}
+
 
 // Maak de drie meetwaarde-knoppen aan boven de grafiek.
 function setupChartControls() {
