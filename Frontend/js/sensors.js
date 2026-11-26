@@ -448,6 +448,94 @@ function toggleSensorActions(trigger, sensorId) {
   menu.querySelector("[role=menuitem]").focus();
 }
 
+// Bulkselectie voor de frontend-demo. De selectie verandert niets op de server.
+// De knoppen zijn optioneel, zodat oudere sensordata-pagina's blijven werken.
+const sensorSelection = new Set();
+
+function visibleSensors() {
+  const zone = $("zone-filter").value;
+  const status = $("sensor-status-filter").value;
+  return store.sensors.filter(sensor =>
+    (zone === "all" || sensor.zone === zone) &&
+    (status === "all" || sensorState(sensor) === status)
+  );
+}
+
+function makeSensorCheckbox(sensor) {
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.className = "form-check-input row-check";
+  input.checked = sensorSelection.has(sensor.id);
+  input.setAttribute("aria-label", `Selecteer sensor ${sensor.id}`);
+  input.addEventListener("change", () => {
+    if (input.checked) sensorSelection.add(sensor.id);
+    else sensorSelection.delete(sensor.id);
+    syncSensorSelection();
+  });
+  return input;
+}
+
+function syncSensorSelection() {
+  const selectAll = $("select-all-sensors");
+  if (!selectAll) return;
+
+  // Remove selections if sensors no longer exist.
+  const valid = new Set(store.sensors.map(sensor => sensor.id));
+  [...sensorSelection].forEach(id => {
+    if (!valid.has(id)) sensorSelection.delete(id);
+  });
+
+  const ids = visibleSensors().map(sensor => sensor.id);
+  selectAll.checked = ids.length > 0 && ids.every(id => sensorSelection.has(id));
+  selectAll.indeterminate = ids.some(id => sensorSelection.has(id)) && !selectAll.checked;
+
+  const count = $("sensors-selected-count");
+  if (count) count.textContent = `${sensorSelection.size} sensor(en) geselecteerd`;
+
+  const editable = canEditSensors(store.role);
+  const moveZone = $("sensors-move-zone");
+  const moveButton = $("sensors-move");
+  if (moveZone) moveZone.disabled = !editable || sensorSelection.size === 0;
+  if (moveButton) moveButton.disabled =
+    !editable || sensorSelection.size === 0 || !moveZone?.value;
+}
+
+function selectFilteredSensors(selected) {
+  visibleSensors().forEach(sensor => {
+    if (selected) sensorSelection.add(sensor.id);
+    else sensorSelection.delete(sensor.id);
+  });
+  render();
+}
+
+function bulkMoveSensors() {
+  if (!canEditSensors(store.role)) return notify("Geen toestemming om sensoren te wijzigen.");
+
+  const zone = $("sensors-move-zone")?.value;
+  if (!zone || !Object.hasOwn(store.zones, zone)) {
+    return notify("Selecteer eerst een bestaande zone.");
+  }
+
+  const chosen = store.sensors.filter(sensor => sensorSelection.has(sensor.id));
+  if (!chosen.length) return;
+
+  if (!window.confirm(`${chosen.length} sensor(en) verplaatsen naar Zone ${zone}? De X/Y-posities blijven gelijk.`)) return;
+
+  let updated = 0;
+  chosen.forEach(sensor => {
+    const result = updateSensorDetails(store, sensor.id, {
+      id: sensor.id,
+      displayName: sensor.displayName || "",
+      zone,
+      location: sensor.location
+    });
+    if (result.ok) updated++;
+  });
+  if (updated) persist();
+  render();
+  notify(`${updated} sensor(en) verplaatst naar Zone ${zone} (demo).`);
+}
+
 // ========================================
 // SENSORWAARDEN EN TABEL RENDEREN
 // ========================================
@@ -471,16 +559,20 @@ function render() {
   const target = $("sensor-rows");
   target.replaceChildren();
 
-  const filtered = store.sensors.filter(sensor =>
-    (zone === "all" || sensor.zone === zone) &&
-    (status === "all" || sensorState(sensor) === status)
-  );
+  const filtered = visibleSensors();
 
   $("sensor-empty").hidden = filtered.length > 0;
 
   filtered.forEach(sensor => {
     const state = sensorState(sensor);
     const row = document.createElement("tr");
+
+    // Newer management layout: add a checkbox only when the table has its column.
+    if ($("select-all-sensors")) {
+      const selectionCell = document.createElement("td");
+      selectionCell.append(makeSensorCheckbox(sensor));
+      row.append(selectionCell);
+    }
 
     row.append(
       td(sensor.id),
@@ -546,6 +638,7 @@ function render() {
     target.append(row);
   });
 
+  syncSensorSelection();
   drawChart();
 }
 
@@ -675,6 +768,9 @@ function saveSensorDetails(event) {
     $("sensor-detail-error").textContent = result.error;
     return;
   }
+
+  // If a selected sensor gets a new ID, keep that selection intact.
+  if (sensorSelection.delete(editedSensorId)) sensorSelection.add(result.sensor.id);
 
   persist();
   bootstrap.Modal.getOrCreateInstance($("sensor-detail-modal")).hide();
@@ -1070,7 +1166,7 @@ function setupChartControls() {
   Object.keys(TYPES).forEach(metric => {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "metric-button";
+    button.className = "btn btn-choice metric-button";
     button.dataset.metric = metric;
     button.textContent = metricLabels[metric] || TYPES[metric].label;
     button.setAttribute("aria-pressed", String(store.metric === metric));
@@ -1160,8 +1256,8 @@ function drawChart() {
       "(max-width: 767.98px)"
     ).matches;
 
-    const width = isMobile ? 520 : 900;
-    const height = isMobile ? 255 : 290;
+    const width = isMobile ? 680 : 1120;
+    const height = isMobile ? 340 : 420;
 
     let zoneRendered = false;
 
@@ -1245,10 +1341,10 @@ function drawChart() {
       // AFMETINGEN VAN DE GRAFIEK
 
       const pad = isMobile
-        ? { left: 62, right: 18, top: 30, bottom: 54 }
-        : { left: 66, right: 22, top: 25, bottom: 43 };
+        ? { left: 76, right: 25, top: 38, bottom: 62 }
+        : { left: 82, right: 32, top: 40, bottom: 58 };
 
-      const labelSize = isMobile ? 13 : 11;
+      const labelSize = isMobile ? 14 : 14;
 
       const px = i =>
         pad.left +
@@ -1754,6 +1850,31 @@ document.addEventListener("DOMContentLoaded", () => {
     "click",
     refresh
   );
+  $("refresh-sensors-top").addEventListener("click", refresh);
+  $("refresh-sensors-detail").addEventListener("click", refresh);
+  $("refresh-chart").addEventListener("click", refresh);
+
+  // CHECKBOXEN EN BULKACTIES (frontend-demo; optioneel in oudere HTML)
+  const selectAll = $("select-all-sensors");
+  if (selectAll) {
+    selectAll.addEventListener("change", event => selectFilteredSensors(event.target.checked));
+    $("sensors-select-filtered")?.addEventListener("click", () => selectFilteredSensors(true));
+    $("sensors-clear")?.addEventListener("click", () => {
+      sensorSelection.clear();
+      render();
+    });
+
+    const moveZone = $("sensors-move-zone");
+    if (moveZone) {
+      moveZone.replaceChildren(
+        new Option("Verplaats naar zone…", ""),
+        ...Object.keys(store.zones).map(zone => new Option(`Zone ${zone}`, zone))
+      );
+      moveZone.addEventListener("change", syncSensorSelection);
+    }
+    $("sensors-move")?.addEventListener("click", bulkMoveSensors);
+    syncSensorSelection();
+  }
 
   // KNOPPEN VOOR DE HISTORISCHE MEETWAARDEN
 
@@ -1784,9 +1905,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   render();
   renderAlertDetail();
-  $("chart-device").addEventListener("change", loadMeasurementChart);
-  $("refresh-chart").addEventListener("click", loadMeasurementChart);
-  loadMeasurementChart();
 
   // AUTOMATISCH VERNIEUWEN
 
