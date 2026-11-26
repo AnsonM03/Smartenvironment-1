@@ -783,6 +783,360 @@ function saveSensorDetails(event) {
 // HISTORISCHE GRAFIEKEN
 // ========================================
 
+const measurementApi = "http://127.0.0.1:5080";
+let chartRows = [];
+let chartMessage = "Meetpunten laden…";
+let chartRequest;
+
+async function getMeasurementJson(path, signal) {
+  const response = await fetch(measurementApi + path, { signal });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+async function loadMeasurementChart() {
+  chartRequest?.abort();
+  const request = new AbortController();
+  chartRequest = request;
+  const picker = $("chart-device");
+  chartRows = [];
+  chartMessage = "Metingen laden…";
+  drawAzureChart();
+
+  try {
+    if (!picker.options.length) {
+      const { devices } = await getMeasurementJson("/api/devices", request.signal);
+      devices.forEach(({ deviceId }) => picker.add(new Option(deviceId, deviceId)));
+    }
+    if (picker.value) {
+      const measurements = await getMeasurementJson(
+        `/api/metingen/${encodeURIComponent(picker.value)}`, request.signal
+      );
+      chartRows = measurements
+        .filter(row => Number.isFinite(Date.parse(row.timestampUtc)))
+        .sort((a, b) => Date.parse(a.timestampUtc) - Date.parse(b.timestampUtc));
+    }
+    chartMessage = chartRows.length
+      ? `${chartRows.length} opgeslagen metingen uit Azure SQL`
+      : "Geen opgeslagen metingen voor dit meetpunt.";
+  } catch (error) {
+    if (request.signal.aborted) return;
+    chartMessage = "Metingen laden mislukt. Controleer of de backend draait en probeer opnieuw.";
+  }
+  drawAzureChart();
+}
+
+function drawAzureChart() {
+  const wrap = $("azure-chart-wrap");
+  const tooltip = $("azure-chart-tooltip");
+
+  wrap.replaceChildren();
+
+  tooltip.setAttribute("aria-hidden", "true");
+  tooltip.textContent = "";
+
+  const css = getComputedStyle(document.body);
+
+  const ns = "http://www.w3.org/2000/svg";
+  $("azure-chart-detail").textContent = chartMessage;
+  if (!chartRows.length) return;
+
+  const deviceLabel = $("chart-device").selectedOptions[0].textContent;
+
+  const chartGrid = document.createElement("div");
+  chartGrid.className = "metric-chart-grid";
+
+  wrap.append(chartGrid);
+
+  const isMobile = window.matchMedia(
+    "(max-width: 767.98px)"
+  ).matches;
+
+  const width = isMobile ? 520 : 900;
+  const height = isMobile ? 255 : 290;
+
+  Object.keys(TYPES).forEach(type => {
+    const spec = TYPES[type];
+
+    const points = chartRows
+      .filter(row => Number.isFinite(row[type]))
+      .map(row => ({ time: row.timestampUtc, value: row[type] }));
+    if (!points.length) return;
+
+    // GRAFIEKKAART
+
+    const card = document.createElement("article");
+    card.className = "metric-chart";
+
+    card.innerHTML = `
+      <div class="metric-chart-title">
+        <strong>${spec.label}</strong>
+        <span class="hint">${spec.unit}</span>
+      </div>
+    `;
+
+    const svg = document.createElementNS(ns, "svg");
+
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("role", "img");
+    svg.setAttribute(
+      "aria-label",
+      `${spec.label} historische grafiek voor ${deviceLabel
+      }`
+    );
+
+    svg.classList.add("history-chart");
+
+    card.append(svg);
+    chartGrid.append(card);
+
+    // GRENSWAARDEN
+
+    const values = points.map(point => point.value);
+
+    let min = Math.min(...values);
+    let max = Math.max(...values);
+
+    const spread =
+      max - min || (type === "pressure" ? 4 : 2);
+
+    min -= spread * .18;
+    max += spread * .18;
+
+    // AFMETINGEN VAN DE GRAFIEK
+
+    const pad = isMobile
+      ? { left: 62, right: 18, top: 30, bottom: 54 }
+      : { left: 66, right: 22, top: 25, bottom: 43 };
+
+    const labelSize = isMobile ? 13 : 11;
+
+    const px = i =>
+      pad.left +
+      i * (width - pad.left - pad.right) /
+      Math.max(points.length - 1, 1);
+
+    const py = value =>
+      pad.top +
+      (max - value) / (max - min) *
+      (height - pad.top - pad.bottom);
+
+    // SVG ELEMENT MAKEN
+
+    const node = (name, attrs = {}, text = "") => {
+      const el = document.createElementNS(ns, name);
+
+      Object.entries(attrs).forEach(([key, value]) => {
+        el.setAttribute(key, String(value));
+      });
+
+      if (text !== "") el.textContent = text;
+
+      svg.append(el);
+      return el;
+    };
+
+    const muted =
+      css.getPropertyValue("--muted").trim() || "#aab4af";
+
+    const edge =
+      css.getPropertyValue("--edge").trim() || "#405047";
+
+    const surface =
+      css.getPropertyValue("--surface").trim() || "#202820";
+
+    // HORIZONTALE RASTERLIJNEN
+
+    for (let i = 0; i < 5; i++) {
+      const value = max - i * (max - min) / 4;
+      const y = py(value);
+
+      node("line", {
+        x1: pad.left,
+        y1: y,
+        x2: width - pad.right,
+        y2: y,
+        stroke: edge,
+        "stroke-width": 1
+      });
+
+      node(
+        "text",
+        {
+          x: pad.left - 10,
+          y: y + 4,
+          fill: muted,
+          "font-size": labelSize,
+          "text-anchor": "end"
+        },
+        fmt(value, spec.decimals)
+      );
+    }
+
+    // VLAK ONDER DE GRAFIEK
+
+    node("polygon", {
+      points:
+        `${pad.left},${height - pad.bottom} ` +
+        points
+          .map((point, i) => `${px(i)},${py(point.value)}`)
+          .join(" ") +
+        ` ${px(points.length - 1)},${height - pad.bottom}`,
+      fill: spec.color,
+      "fill-opacity": .1
+    });
+
+    // LIJNEN TUSSEN MEETPUNTEN
+
+    points.slice(1).forEach((point, i) => {
+      const previous = points[i];
+
+      node("line", {
+        x1: px(i),
+        y1: py(previous.value),
+        x2: px(i + 1),
+        y2: py(point.value),
+        stroke: spec.color,
+        "stroke-width": 3,
+        "stroke-linecap": "round"
+      });
+    });
+
+    // TIJDSTIPPEN ONDERAAN
+
+    [
+      0,
+      Math.floor((points.length - 1) / 2),
+      points.length - 1
+    ].forEach(i => {
+      const date = new Date(points[i].time);
+
+      node(
+        "text",
+        {
+          x: px(i),
+          y: height - 16,
+          fill: muted,
+          "font-size": labelSize,
+          "text-anchor":
+            i === 0
+              ? "start"
+              : i === points.length - 1
+                ? "end"
+                : "middle"
+        },
+        date.toLocaleTimeString("nl-NL", {
+          hour: "2-digit",
+          minute: "2-digit"
+        })
+      );
+    });
+
+    // MEETPUNTEN MET TOOLTIPS
+
+    points.forEach((point, i) => {
+      const circle = node("circle", {
+        cx: px(i),
+        cy: py(point.value),
+        r: 4.5,
+        fill: spec.color,
+        stroke: surface,
+        "stroke-width": 2,
+        tabindex: 0,
+        role: "button",
+        "aria-label":
+          `${deviceLabel}, ` +
+          `${spec.label}, ` +
+          `${new Date(point.time).toLocaleString("nl-NL")}: ` +
+          `${fmt(point.value, spec.decimals)} ${spec.unit}`
+      });
+
+      // DETAIL VAN GESELECTEERD MEETPUNT
+
+      const detail = () => {
+        const date = new Date(point.time);
+
+        const dateLabel = date.toLocaleString("nl-NL", {
+          weekday: "short",
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+
+        $("azure-chart-detail").textContent =
+          `${deviceLabel} | ${dateLabel} | ` +
+          `${spec.label}: ${fmt(point.value, spec.decimals)} ` +
+          `${spec.unit}`;
+
+        tooltip.innerHTML = `
+          <strong>${spec.label}</strong>
+          <span>${dateLabel}</span>
+          <span class="chart-tooltip-value">
+            ${fmt(point.value, spec.decimals)} ${spec.unit}
+          </span>
+        `;
+
+        tooltip.setAttribute("aria-hidden", "false");
+
+        const anchor = circle.getBoundingClientRect();
+        const tip = tooltip.getBoundingClientRect();
+        const gap = 10;
+
+        const left = Math.max(
+          8,
+          Math.min(
+            window.innerWidth - tip.width - 8,
+            anchor.left + anchor.width / 2 - tip.width / 2
+          )
+        );
+
+        const above =
+          anchor.top - tip.height - gap >= 8;
+
+        const top = above
+          ? anchor.top - tip.height - gap
+          : Math.min(
+            window.innerHeight - tip.height - 8,
+            anchor.bottom + gap
+          );
+
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${Math.max(8, top)}px`;
+      };
+
+      const hide = () => {
+        if (document.activeElement !== circle) {
+          tooltip.setAttribute("aria-hidden", "true");
+        }
+      };
+
+      circle.addEventListener("mouseenter", detail);
+      circle.addEventListener("mouseleave", hide);
+
+      circle.addEventListener("focus", () => {
+        circle.scrollIntoView({
+          block: "center",
+          inline: "nearest"
+        });
+        detail();
+      });
+
+      circle.addEventListener("blur", hide);
+      circle.addEventListener("click", detail);
+
+      circle.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          detail();
+        }
+      });
+    });
+  });
+}
+
+}
+
 // Maak de drie meetwaarde-knoppen aan boven de grafiek.
 function setupChartControls() {
   const chartWrap = document.querySelector(".chart-wrap");
@@ -942,8 +1296,7 @@ function drawChart() {
 
       svg.setAttribute(
         "aria-label",
-        `${spec.label} historische grafiek voor ${
-          zone === "all" ? "alle zones" : `zone ${zone}`
+        `${spec.label} historische grafiek voor ${zone === "all" ? "alle zones" : `zone ${zone}`
         }`
       );
 
@@ -959,17 +1312,17 @@ function drawChart() {
       const limits =
         zone === "all"
           ? [
-              0,
-              0,
-              100,
-              type === "temperature"
-                ? 33
-                : type === "humidity"
-                  ? 92
-                  : 1070
-            ]
+            0,
+            0,
+            100,
+            type === "temperature"
+              ? 33
+              : type === "humidity"
+                ? 92
+                : 1070
+          ]
           : store.zones[zone]?.limits?.[type] ||
-            [0, 0, 100, 110];
+          [0, 0, 100, 110];
 
       // Zowel de ondergrens als de bovengrens ophalen.
       const dangerLow = limits[0];
@@ -1256,9 +1609,9 @@ function drawChart() {
           const top = above
             ? anchor.top - tip.height - gap
             : Math.min(
-                window.innerHeight - tip.height - 8,
-                anchor.bottom + gap
-              );
+              window.innerHeight - tip.height - 8,
+              anchor.bottom + gap
+            );
 
           tooltip.style.left = `${left}px`;
           tooltip.style.top = `${Math.max(8, top)}px`;
@@ -1300,11 +1653,10 @@ function drawChart() {
   });
 
   $("chart-detail").textContent = rendered
-    ? `Historische metingen | ${
-        selectedZone === "all"
-          ? "alle zones"
-          : `Zone ${selectedZone}`
-      } | gesimuleerde demo-data`
+    ? `Historische metingen | ${selectedZone === "all"
+      ? "alle zones"
+      : `Zone ${selectedZone}`
+    } | gesimuleerde demo-data`
     : "Nog geen historische demo-metingen.";
 }
 
