@@ -1,4 +1,8 @@
+using Backend.Features.Metingen;
 using Backend.Features.UrbanSense;
+using Microsoft.Data.SqlClient;
+using Backend.Data;
+using Microsoft.EntityFrameworkCore;
 
 DotNetEnv.Env.Load();
 
@@ -6,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 var baseUrl = builder.Configuration["URBAN_SENSE_BASE_URL"];
 var apiKey = builder.Configuration["URBAN_SENSE_API_KEY"];
+var connectionString = builder.Configuration["DB_CONNECTION"];
 
 if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var apiUri)
     || apiUri.Scheme != "https"
@@ -30,6 +35,9 @@ builder.Services.AddHttpClient("UrbanSense", client =>
 //Registreer de UrbanSense-services voor dependency injection.
 builder.Services.AddScoped<IUrbanServices, UrbanServices>();
 
+//Registreer de SmartEnviroment-services voor dependency injection.
+builder.Services.AddScoped<IMetingService, MetingService>();
+
 // Pas dit adres aan als je frontend op een andere poort draait.
 builder.Services.AddCors(options =>
 {
@@ -42,6 +50,14 @@ builder.Services.AddCors(options =>
     });
 });
 
+var databaseConnection = builder.Configuration
+    .GetConnectionString("SmartEnvironmentDatabase")
+    ?? throw new InvalidOperationException(
+        "De verbindingsstring SmartEnvironmentDatabase ontbreekt.");
+
+builder.Services.AddDbContext<SmartEnvironmentDbContext>(options =>
+    options.UseSqlServer(databaseConnection));
+
 var app = builder.Build();
 
 app.UseCors("Frontend");
@@ -51,6 +67,51 @@ app.MapGet("/", () => Results.Ok(new
     bericht = "Smart Environment backend werkt!"
 }));
 
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/api/health/database", async (
+        IConfiguration configuration,
+        ILogger<Program> logger,
+        CancellationToken cancellationToken) =>
+    {
+        var connectionString =
+            configuration.GetConnectionString("SmartEnvironmentDatabase");
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return Results.Problem(
+                title: "De verbindingsstring SmartEnvironmentDatabase ontbreekt.",
+                statusCode: 503);
+        }
+
+        try
+        {
+            await using var connection = new SqlConnection(connectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            await using var command = new SqlCommand("SELECT 1", connection);
+            await command.ExecuteScalarAsync(cancellationToken);
+
+            return Results.Ok(new { status = "verbonden" });
+        }
+        catch (SqlException exception)
+        {
+            logger.LogWarning(exception, "Azure SQL-verbindingstest mislukt.");
+
+            return Results.Problem(
+                title: "Verbinding met Azure SQL mislukt. Bekijk de backendterminal.",
+                statusCode: 503);
+        }
+    });
+}
+
 app.MapUrbanEndpoints();
+app.MapSmartEnvEndpoints();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapUrbanImportEndpoints();
+}
+
 app.Run();
 

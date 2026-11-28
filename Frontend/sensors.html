@@ -1,306 +1,252 @@
 
-<!doctype html>
+<!DOCTYPE html>
+
 <html lang="nl">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Smart Greenhouse | Sensordata</title>
-    <link href="assets/bootstrap.min.css" rel="stylesheet">
-    <link href="css/app.css" rel="stylesheet">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Smart Greenhouse | Sensordata</title>
+<link href="assets/bootstrap.min.css" rel="stylesheet"/>
+<link href="css/app.css" rel="stylesheet"/>
 </head>
-
-<body data-theme="dark">
-    <header class="topbar">
-        <nav class="navbar navbar-expand-lg" aria-label="Hoofdnavigatie">
-            <div class="container-fluid px-3 px-md-5">
-                <a class="brand" href="index.html">Smart Greenhouse</a>
-
-                <button class="navbar-toggler" type="button"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#navigation"
-                    aria-controls="navigation"
-                    aria-expanded="false"
-                    aria-label="Open navigatie">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-
-                <div class="collapse navbar-collapse" id="navigation">
-                    <div class="navbar-nav ms-auto gap-lg-3 align-items-lg-center">
-                        <a class="nav-link dashboard-link" href="index.html" aria-label="Dashboard" title="Dashboard">
-                            <svg class="dashboard-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                                <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
-                            </svg>
-                        </a>
-
-                        <a class="nav-link" href="sensors.html">Sensordata</a>
-
-                        <a class="nav-link" href="alerts.html">
-                            Waarschuwingen
-                            <span class="badge text-bg-warning"
-                                id="nav-alert-count">0</span>
-                        </a>
-
-                        <a class="nav-link" href="settings.html">
-                            Instellingen
-                        </a>
-
-                        <a class="nav-link" href="management.html"
-                            data-admin-only>Beheer</a>
-
-                        <select class="role-picker ms-lg-1" id="demo-role"
-                            aria-label="Demo-gebruikersrol (geen echte authenticatie)">
-                            <option value="owner">Mark — Owner</option>
-                            <option value="admin">Liam — Beheerder</option>
-                            <option value="user">Sanne — Gebruiker</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        </nav>
-    </header>
-
-    <main class="container container-main page">
-        <a class="back" href="index.html">← Dashboard</a>
-
-        <!-- PAGINATITEL -->
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-            <div>
-                <h1>Sensordata</h1>
-                <p class="hint mb-0">
-                    Waarden, sensorverbindingen en historische metingen.
-                </p>
-            </div>
-
-            <section id="alert-detail-panel" class="panel mb-4" aria-labelledby="alert-detail-title" hidden>
-                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
-                    <div>
-                        <h2 id="alert-detail-title">Waarschuwingsdetail</h2>
-                        <p id="alert-detail-description" class="hint mb-2"></p>
-                        <div id="alert-detail-data" class="alert-detail-data"></div>
-                    </div>
-                    <a class="btn btn-choice" href="alerts.html">← Naar waarschuwingen</a>
-                </div>
-            </section>
-
-            <span class="demo-tag">DEMO-GEGEVENS</span>
-        </div>
-
-        <!-- OVERZICHT VAN ALLE ZONES -->
-        <section id="zones-overview" class="mb-4"
-            aria-labelledby="zones-heading">
-
-            <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
-                <div>
-                    <h2 id="zones-heading">Zones van de kas</h2>
-                    <p class="hint mb-0">
-                        Klik op een zone om de meetwaarden en
-                        historische data te bekijken.
-                    </p>
-                </div>
-
-                <span class="hint" id="zone-count"></span>
-            </div>
-
-            <!-- KAARTEN WORDEN DOOR JAVASCRIPT TOEGEVOEGD -->
-            <div id="zone-grid" class="zone-grid"
-                aria-label="Beschikbare zones"></div>
-
-            <p id="zones-empty" class="hint mt-3" hidden>
+<body data-theme="light">
+<header class="topbar">
+<nav aria-label="Hoofdnavigatie" class="navbar navbar-expand-lg">
+<div class="container-fluid px-3 px-md-5">
+<a class="brand" href="index.html">Smart Greenhouse</a>
+<button aria-controls="navigation" aria-expanded="false" aria-label="Open navigatie" class="navbar-toggler" data-bs-target="#navigation" data-bs-toggle="collapse" type="button">
+<span class="navbar-toggler-icon"></span>
+</button>
+<div class="collapse navbar-collapse" id="navigation">
+<div class="navbar-nav ms-auto align-items-lg-center sg-nav"><a aria-label="Dashboard" class="nav-link sg-nav-link" data-tooltip="Dashboard" href="index.html"><svg aria-hidden="true" class="nav-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg><span class="sg-nav-label">Dashboard</span></a><a aria-current="page" aria-label="Sensordata" class="nav-link sg-nav-link active" data-tooltip="Sensordata" href="sensors.html"><svg aria-hidden="true" class="nav-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><circle cx="12" cy="15.5" r="2"></circle><path d="M12 17.5v4M7.4 10.8a6 6 0 0 0 0 9M16.6 10.8a6 6 0 0 1 0 9M4.4 7.5a10 10 0 0 0 0 15M19.6 7.5a10 10 0 0 1 0 15" transform="translate(0 -2.5) scale(1 .9)"></path></svg><span class="sg-nav-label">Sensordata</span></a><a aria-label="Waarschuwingen" class="nav-link sg-nav-link" data-tooltip="Waarschuwingen" href="alerts.html"><svg aria-hidden="true" class="nav-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9ZM10 21h4"></path></svg><span class="sg-nav-label">Waarschuwingen</span><span aria-label="Aantal actieve waarschuwingen" class="sg-alert-badge" id="nav-alert-count">0</span></a><a aria-label="Instellingen" class="nav-link sg-nav-link" data-tooltip="Instellingen" href="settings.html"><svg aria-hidden="true" class="nav-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"></path><circle cx="9" cy="7" fill="var(--surface)" r="2"></circle><circle cx="15" cy="17" fill="var(--surface)" r="2"></circle></svg><span class="sg-nav-label">Instellingen</span></a><a aria-label="Beheer" class="nav-link sg-nav-link" data-admin-only="" data-tooltip="Beheer" href="management.html"><svg aria-hidden="true" class="nav-icon" fill="none" focusable="false" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 11a3 3 0 1 0-1-6M17 14c3 0 4 2 4 5v1"></path></svg><span class="sg-nav-label">Beheer</span></a><select aria-label="Demo-gebruikersrol (geen echte authenticatie)" class="role-picker ms-lg-1" id="demo-role">
+<option value="owner">Mark — Owner</option>
+<option value="admin">Liam — Beheerder</option>
+<option value="user">Sanne — Gebruiker</option>
+</select></div>
+</div>
+</div>
+</nav>
+</header>
+<main class="container container-main page">
+<a class="back" href="index.html"><svg aria-hidden="true" focusable="false" viewbox="0 0 24 24"><path d="M19 12H5m6 6-6-6 6-6"></path></svg><span>Dashboard</span></a>
+<!-- PAGINATITEL -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+<div>
+<h1>Sensordata</h1>
+</div>
+<section aria-labelledby="alert-detail-title" class="panel mb-4" hidden="" id="alert-detail-panel">
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+<div>
+<h2 id="alert-detail-title">Waarschuwingsdetail</h2>
+<p class="hint mb-2" id="alert-detail-description"></p>
+<div class="alert-detail-data" id="alert-detail-data"></div>
+</div>
+<a class="btn btn-choice btn-inline-arrow" href="alerts.html"><svg aria-hidden="true" focusable="false" viewbox="0 0 24 24"><path d="M19 12H5m6 6-6-6 6-6"></path></svg><span>Naar waarschuwingen</span></a>
+</div>
+</section>
+<span class="demo-tag">DEMO-GEGEVENS</span>
+</div>
+<!-- OVERZICHT VAN ALLE ZONES -->
+<section aria-labelledby="zones-heading" class="mb-4" id="zones-overview">
+<div class="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+<div>
+<h2 id="zones-heading">Zones van de kas</h2>
+</div>
+<div class="d-flex flex-wrap align-items-center gap-2">
+<span class="hint" id="zone-count"></span>
+<button class="btn btn-green" id="refresh-sensors-top" type="button">Vernieuwen</button>
+</div>
+</div>
+<!-- KAARTEN WORDEN DOOR JAVASCRIPT TOEGEVOEGD -->
+<div aria-label="Beschikbare zones" class="zone-grid" id="zone-grid"></div>
+<p class="hint mt-3" hidden="" id="zones-empty">
                 Er zijn nog geen zones ingesteld.
             </p>
-        </section>
-
-        <!-- SENSORGEGEVENS VAN GESELECTEERDE ZONE -->
-        <section id="zone-data-section"
-            aria-labelledby="zone-detail-title" hidden>
-
-            <div class="zone-details-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-                <div>
-                    <h2 id="zone-detail-title">
-                        Gegevens van de geselecteerde zone
-                    </h2>
-                    <p class="hint mb-0">
-                        Actuele sensorwaarden, historische metingen
-                        en verbindingen.
-                    </p>
-                </div>
-
-                <button id="back-to-zones" type="button"
-                    class="btn btn-choice">
-                    ← Terug naar alle zones
+</section>
+<!-- SENSORGEGEVENS VAN GESELECTEERDE ZONE -->
+<section aria-labelledby="zone-detail-title" hidden="" id="zone-data-section">
+<div class="zone-details-header mb-3">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+<button aria-label="Terug naar de zonekaarten" class="btn btn-choice" id="back-to-zones" type="button">
+                    ← Terug naar zones
                 </button>
-            </div>
-
-            <!-- GEMIDDELDE SENSORWAARDEN -->
-            <div class="row g-3 mb-4">
-
-                <div class="col-md-6">
-                    <div class="panel">
-                        <div class="hint">Gem. luchtvochtigheid</div>
-                        <div class="metric-number"
-                            id="avg-humidity">—</div>
-                    </div>
-                </div>
-
-                <div class="col-md-6">
-                    <div class="panel">
-                        <div class="hint">Gem. luchtdruk</div>
-                        <div class="metric-number"
-                            id="avg-pressure">—</div>
-                    </div>
-                </div>
-
-            </div>
-
-            <section class="panel map-panel mb-4" aria-labelledby="sensor-map-title">
-                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-                    <div>
-                        <h2 id="sensor-map-title">Sensoren op de plattegrond</h2>
-                        <p class="hint mb-0">Selecteer een marker voor de actuele status en meetwaarde.</p>
-                    </div>
-                    <span class="hint" id="map-zone-label"></span>
-                </div>
-                <div class="sensor-map" id="sensor-map" role="region" aria-label="Sensorplattegrond">
-                    <img id="sensor-map-image" alt="" hidden>
-                    <div id="sensor-map-placeholder" class="sensor-map-placeholder">Geen plattegrond beschikbaar voor deze zone.</div>
-                    <div id="sensor-markers" class="sensor-markers"></div>
-                </div>
-                <div class="sensor-map-legend" aria-label="Legenda sensorstatus">
-                    <span><i class="legend-dot legend-good"></i> Optimaal</span>
-                    <span><i class="legend-dot legend-warning"></i> Waarschuwing</span>
-                    <span><i class="legend-dot legend-danger"></i> Gevaar</span>
-                    <span><i class="legend-dot legend-stale"></i> Verouderd</span>
-                    <span><i class="legend-dot legend-offline"></i> Offline</span>
-                </div>
-                <aside id="sensor-map-detail" class="sensor-map-detail mt-3" aria-live="polite">
-                    <span class="hint">Selecteer een sensor op de kaart.</span>
-                </aside>
-            </section>
-
-            <!-- HISTORISCHE GRAFIEKEN -->
-            <div class="panel mb-4">
-
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-                    <div>
-                        <h2>Historisch zone-overzicht</h2>
-                        <p class="hint mb-0">
+<button class="btn btn-green" id="refresh-sensors-detail" type="button">Vernieuwen</button>
+</div>
+<h2 id="zone-detail-title">
+                    Gegevens van de geselecteerde zone
+                </h2>
+</div>
+<section aria-labelledby="sensor-map-title" class="panel map-panel mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+<div>
+<h2 id="sensor-map-title">Sensoren in de kas</h2>
+</div>
+<div class="d-flex flex-wrap align-items-center gap-2">
+<span class="hint" id="map-zone-label"></span>
+</div>
+</div>
+<div aria-label="Isometrische kas" class="sensor-iso-view" id="sensor-iso-view" role="region">
+<svg aria-label="Isometrische kas met aanklikbare sensoren" id="sensor-iso-svg" role="group" viewbox="0 0 1000 760">
+<image height="760" href="img/glazen-kas-isometrisch.svg" id="sensor-iso-image" width="1000"/>
+<g aria-label="Sensoren in de kas" id="iso-sensor-markers"></g>
+</svg>
+</div>
+<div class="sensor-iso-placeholder" hidden="" id="sensor-iso-placeholder" role="status">Geen isometrische kas beschikbaar voor deze zone.</div>
+<p class="hint map-view-hint" id="map-view-hint">Isometrische conceptweergave (niet op schaal). Sensorposities worden berekend met de opgeslagen X- en Y-coördinaten.</p>
+<div aria-label="Legenda sensorstatus" class="sensor-map-legend">
+<span><i class="legend-dot legend-good"></i> Optimaal</span>
+<span><i class="legend-dot legend-warning"></i> Waarschuwing</span>
+<span><i class="legend-dot legend-danger"></i> Gevaar</span>
+<span><i class="legend-dot legend-stale"></i> Verouderd</span>
+<span><i class="legend-dot legend-offline"></i> Offline</span>
+</div>
+<aside aria-live="polite" class="sensor-map-detail mt-3" id="sensor-map-detail">
+<span class="hint">Selecteer een sensor op de kas.</span>
+</aside>
+</section>
+<!-- HISTORISCHE GRAFIEKEN -->
+<div class="panel history-panel mb-4">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+<div>
+<h2>Historisch zone-overzicht</h2>
+<p class="hint mb-0">
                             Bekijk de drie meetwaarden van één zone.
                             Beweeg over een punt voor de exacte meting.
                         </p>
-                    </div>
-
-                    <div class="d-flex align-items-center gap-2">
-                        <label for="zone-filter"
-                            class="hint mb-0">Zone</label>
-
-                        <select id="zone-filter"
-                            class="form-select w-auto">
-                            <option value="all">Alle zones</option>
-                            <option value="Noord">Zone Noord</option>
-                            <option value="Zuid">Zone Zuid</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="chart-wrap" aria-live="polite"></div>
-
-                <div class="chart-tooltip" id="chart-tooltip"
-                    role="status" aria-hidden="true"></div>
-
-                <div class="chart-detail" id="chart-detail"
-                    aria-live="polite">
+</div>
+<div class="d-flex align-items-center gap-2">
+<label class="hint mb-0" for="zone-filter">Zone</label>
+<select class="form-select w-auto" id="zone-filter">
+<option value="all">Alle zones</option>
+<option value="Noord">Zone Noord</option>
+<option value="Zuid">Zone Zuid</option>
+</select>
+<button class="btn btn-green" id="refresh-chart" type="button">Vernieuwen</button>
+</div>
+</div>
+<div aria-live="polite" class="chart-wrap"></div>
+<div aria-hidden="true" class="chart-tooltip" id="chart-tooltip" role="status"></div>
+<div aria-live="polite" class="chart-detail" id="chart-detail">
                     Selecteer een meetpunt.
                 </div>
-            </div>
-
-            <!-- SENSOROVERZICHT -->
-            <div class="panel">
-
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-
-                    <div>
-                        <h2>Sensoroverzicht</h2>
-                        <p class="hint mb-0">
+</div>
+<!-- SENSOROVERZICHT -->
+<div class="panel">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+<div>
+<h2>Sensoroverzicht</h2>
+<p class="hint mb-0">
                             Laatst vernieuwd:
                             <span id="last-updated">—</span>
-                        </p>
-                    </div>
-
-                    <div class="d-flex flex-wrap gap-2">
-
-                        <label class="visually-hidden"
-                            for="sensor-status-filter">
+</p>
+</div>
+<div class="d-flex flex-wrap gap-2">
+<label class="visually-hidden" for="sensor-status-filter">
                             Status
                         </label>
-
-                        <select id="sensor-status-filter"
-                            class="form-select w-auto">
-                            <option value="all">Alle statussen</option>
-                            <option value="good">Optimaal</option>
-                            <option value="warning">Waarschuwing</option>
-                            <option value="danger">Gevaar</option>
-                            <option value="stale">Verouderd</option>
-                            <option value="offline">Offline</option>
-                        </select>
-
-                        <button id="refresh-sensors" type="button"
-                            class="btn btn-green">
+<select class="form-select w-auto" id="sensor-status-filter">
+<option value="all">Alle statussen</option>
+<option value="good">Optimaal</option>
+<option value="warning">Waarschuwing</option>
+<option value="danger">Gevaar</option>
+<option value="stale">Verouderd</option>
+<option value="offline">Offline</option>
+</select>
+<button class="btn btn-green" id="refresh-sensors" type="button">
                             Vernieuwen
                         </button>
-                    </div>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0">
-
-                        <caption class="visually-hidden">
+</div>
+</div>
+<div class="selection-bar"><span aria-live="polite" id="sensors-selected-count" role="status">0 sensoren geselecteerd</span><div class="selection-actions"><button class="btn btn-choice btn-sm" id="sensors-select-filtered" type="button">Alles selecteren</button><button class="btn btn-choice btn-sm" id="sensors-clear" type="button">Wissen</button><select aria-label="Verplaats geselecteerde sensoren naar zone" class="form-select form-select-sm" data-admin-only="" id="sensors-move-zone"><option value="">Verplaats naar zone…</option></select><button class="btn btn-green btn-sm" data-admin-only="" disabled="" id="sensors-move" type="button">Verplaatsen</button></div></div><div class="table-responsive">
+<table class="table align-middle mb-0">
+<caption class="visually-hidden">
                             Sensorwaarden en statussen
                         </caption>
-
-                        <thead>
-                            <tr>
-                                <th>Sensor</th>
-                                <th>Zone</th>
-                                <th>Gewas</th>
-                                <th>Type</th>
-                                <th>Waarde</th>
-                                <th>Status</th>
-                                <th>Verbinding</th>
-                                <th>Bijgewerkt</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="sensor-rows"></tbody>
-                    </table>
-                </div>
-
-                <p id="sensor-empty" class="hint mt-3 mb-0"
-                    hidden>
+<thead>
+<tr><th class="selection-column"><input aria-label="Selecteer alle gefilterde sensoren" class="form-check-input row-check" id="select-all-sensors" type="checkbox"/></th>
+<th>Sensor</th>
+<th>Kas</th>
+<th>Zone</th>
+<th>Gewas</th>
+<th>Type</th>
+<th>Waarde</th>
+<th>Status</th>
+<th>Verbinding</th>
+<th>Bijgewerkt</th>
+<th>Acties</th>
+</tr>
+</thead>
+<tbody id="sensor-rows"></tbody>
+</table>
+</div>
+<p class="hint mt-3 mb-0" hidden="" id="sensor-empty">
                     Geen sensoren gevonden.
                 </p>
-
-            </div>
-        </section>
-    </main>
-
-    <!-- FOOTER -->
-    <footer class="footer">
+</div>
+</section>
+</main>
+<!-- FOOTER -->
+<footer class="footer">
         © <span id="year"></span>
         Smart Greenhouse · HBO-ICT prototype
     </footer>
-
-    <!-- TOASTMELDINGEN -->
-    <div class="toast-container position-fixed bottom-0 end-0 p-3">
-        <div id="app-toast" class="toast app-toast"
-            role="status" aria-live="polite">
-            <div class="toast-body" id="toast-message"></div>
-        </div>
-    </div>
-
-    <!-- JAVASCRIPT -->
-    <script src="assets/bootstrap.bundle.min.js"></script>
-    <script type="module" src="js/sensors.js"></script>
-
+<!-- US3.3: sensor bekijken en aanpassen (browserdemo) -->
+<div aria-hidden="true" aria-labelledby="sensor-detail-title" class="modal fade" id="sensor-detail-modal" tabindex="-1">
+<div class="modal-dialog modal-lg modal-dialog-scrollable">
+<div class="modal-content">
+<div class="modal-header">
+<h2 class="modal-title" id="sensor-detail-title">Sensor inzien</h2>
+<button aria-label="Sluiten" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+</div>
+<form id="sensor-edit-form">
+<div class="modal-body">
+<p class="hint" id="sensor-detail-hint"></p>
+<div class="row g-3">
+<div class="col-md-6">
+<label class="form-label" for="sensor-edit-id">Sensoridentificatie</label>
+<input class="form-control" id="sensor-edit-id" maxlength="50" required=""/>
+</div>
+<div class="col-md-6">
+<label class="form-label" for="sensor-edit-name">Sensornaam</label>
+<input class="form-control" id="sensor-edit-name" maxlength="40"/>
+</div>
+<div class="col-md-6">
+<label class="form-label" for="sensor-edit-zone">Zone</label>
+<select class="form-select" id="sensor-edit-zone" required=""></select>
+</div>
+<div class="col-md-6">
+<label class="form-label" for="sensor-edit-greenhouse">Kas (volgt uit de zone)</label>
+<input aria-readonly="true" class="form-control" id="sensor-edit-greenhouse" readonly=""/>
+</div>
+<div class="col-md-6">
+<label class="form-label" for="sensor-edit-x">Sensorpositie X (%)</label>
+<input class="form-control" id="sensor-edit-x" max="100" min="0" required="" step="any" type="number"/>
+</div>
+<div class="col-md-6">
+<label class="form-label" for="sensor-edit-y">Sensorpositie Y (%)</label>
+<input class="form-control" id="sensor-edit-y" max="100" min="0" required="" step="any" type="number"/>
+</div>
+<div class="col-md-6"><span class="hint">Type sensor</span><div class="fw-semibold" id="sensor-edit-type"></div></div>
+<div class="col-md-6"><span class="hint">Laatste meetwaarde</span><div class="fw-semibold" id="sensor-edit-value"></div></div>
+</div>
+<p aria-live="polite" class="text-danger fw-bold mt-3 mb-0" id="sensor-detail-error" role="alert"></p>
+</div>
+<div class="modal-footer">
+<button class="btn btn-outline-secondary" data-bs-dismiss="modal" type="button">Sluiten</button>
+<button class="btn btn-green" id="sensor-detail-submit" type="submit">Opslaan</button>
+</div>
+</form>
+</div>
+</div>
+</div>
+<!-- TOASTMELDINGEN -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+<div aria-live="polite" class="toast app-toast" id="app-toast" role="status">
+<div class="toast-body" id="toast-message"></div>
+</div>
+</div>
+<!-- JAVASCRIPT -->
+<script src="assets/bootstrap.bundle.min.js"></script>
+<script src="js/sensors.js" type="module"></script>
 </body>
 </html>
