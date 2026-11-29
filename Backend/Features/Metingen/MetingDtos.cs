@@ -22,11 +22,11 @@ namespace Backend.Features.Metingen
         string DeviceId,
         string DeviceName,
         DateTime TimestampUtc,
-        double Temperature,
+        double? Temperature,
         string TemperatureUnit,
-        double Humidity,
+        double? Humidity,
         string HumidityUnit,
-        double Pressure,
+        double? Pressure,
         string PressureUnit
     );
 }
