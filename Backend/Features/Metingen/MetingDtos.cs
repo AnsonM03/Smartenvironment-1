@@ -29,4 +29,17 @@ namespace Backend.Features.Metingen
         double? Pressure,
         string PressureUnit
     );
+
+    public record LatestSensorMeasurementDto
+    (
+        string DeviceId,
+        string SensorName,
+        string MeasurementType,
+        double? Value,
+        string Unit,
+        DateTime? TimestampUtc,
+        string? GreenhouseName,
+        string? ZoneName,
+        string Status
+    );
 }

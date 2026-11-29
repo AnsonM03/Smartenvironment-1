@@ -81,6 +81,7 @@ Alle routes hieronder gebruiken http://localhost:5000 als basisadres.
 | GET | /api/devices | Beschikbare meetpunten ophalen |
 | GET | /api/devices/{deviceId}/latest | Laatste meting van een meetpunt ophalen |
 | GET | /api/devices/{deviceId}/telemetry?limit=100 | Historische metingen ophalen |
+| GET | /api/metingen/actueel | Laatste opgeslagen metingen van alle devices ophalen |
 | GET | /api/metingen/{deviceId} | Opgeslagen metingen uit de database ophalen |
 
 ### Meetpunten
@@ -148,17 +149,56 @@ GET http://localhost:5000/api/devices/urban-sense-rijswijk-01/telemetry?limit=10
 - Toegestane waarden: 1 tot en met 500.
 - Een ongeldige waarde geeft HTTP 400.
 
-De backend geeft de succesvolle JSON van Urban Sense ongewijzigd door. De precieze responsestructuur van /devices en /telemetry is niet opgenomen in de aangeleverde documentatie. Controleer deze responses voordat je de frontend erop aansluit.
+De backend geeft de succesvolle JSON van Urban Sense ongewijzigd door. De device-lijstvorm staat hierboven; de precieze responsestructuur van `/telemetry` is niet vastgelegd en is niet nodig voor deze user story.
+
+De backendpoller gebruikt de bevestigde `/devices`-vorm en `/latest`. De frontend hoort voor de actuele sensordata de database-route `/api/metingen/actueel` te gebruiken, niet de externe proxy-routes.
+
+### Actuele metingen uit de database
+
+```http
+GET http://localhost:5000/api/metingen/actueel
+```
+
+De response bevat drie regels per bekend device: temperatuur, luchtvochtigheid en luchtdruk. Per regel staan `deviceId`, `sensorName`, `measurementType`, `value`, `unit`, `timestampUtc`, `greenhouseName`, `zoneName` en `status`. `status` is `current`, `stale` of `missing`. Ontbrekende waarden hebben `value` en `timestampUtc` als `null`; verouderde waarden bevatten hun oorspronkelijke waarde en meettijd, maar hebben status `stale`.
+
+Kas- en zonenamen zijn `null` totdat een device in de database aan een zone met kasnaam is gekoppeld. De verouderingsgrens staat in `SensorReadings:StaleAfterMinutes` (standaard 15 minuten).
+
+```json
+[
+  {
+    "deviceId": "voorbeeld-device-01",
+    "sensorName": "Meetpunt 01",
+    "measurementType": "temperature",
+    "value": 22.04,
+    "unit": "°C",
+    "timestampUtc": "2026-09-11T14:59:14Z",
+    "greenhouseName": "Glazen kas",
+    "zoneName": "Noord",
+    "status": "current"
+  },
+  {
+    "deviceId": "voorbeeld-device-01",
+    "sensorName": "Meetpunt 01",
+    "measurementType": "humidity",
+    "value": null,
+    "unit": "%",
+    "timestampUtc": null,
+    "greenhouseName": "Glazen kas",
+    "zoneName": "Noord",
+    "status": "missing"
+  }
+]
+```
 
 ## Frontend aansluiten
 
 De huidige CORS-instelling staat aanvragen toe vanaf http://localhost:3000. Draait de frontend op een andere poort, pas dan WithOrigins in Program.cs aan en herstart de backend. Gebruik het exacte adres, inclusief protocol en poort.
 
-Voorbeeld om devices op te halen:
+Voorbeeld om de actuele databasewaarden voor de sensordataweergave op te halen:
 
 ```javascript
-async function haalDevicesOp() {
-  const response = await fetch("http://localhost:5000/api/devices");
+async function haalActueleMetingenOp() {
+  const response = await fetch("http://localhost:5000/api/metingen/actueel");
 
   if (!response.ok) {
     if (response.status === 429) {
