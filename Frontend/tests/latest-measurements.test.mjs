@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeLatestMeasurements } from "../src/lib/latest-measurements.js";
+import { fetchLatestMeasurements } from "../src/api/measurements.js";
+import { ApiError } from "../src/api/client.js";
 
 const currentReading = {
   deviceId: "device-01",
@@ -14,7 +16,15 @@ const currentReading = {
   status: "current"
 };
 
-test("accepts current and missing readings from the database API", () => {
+test("accepts current, stale, and missing readings from the database API", () => {
+  const staleReading = {
+    ...currentReading,
+    measurementType: "pressure",
+    value: 1018.2,
+    unit: "hPa",
+    timestampUtc: "2026-11-29T08:00:00Z",
+    status: "stale"
+  };
   const missingReading = {
     ...currentReading,
     measurementType: "humidity",
@@ -24,8 +34,8 @@ test("accepts current and missing readings from the database API", () => {
   };
 
   assert.deepEqual(
-    normalizeLatestMeasurements([currentReading, missingReading]),
-    [currentReading, missingReading]
+    normalizeLatestMeasurements([currentReading, staleReading, missingReading]),
+    [currentReading, staleReading, missingReading]
   );
 });
 
@@ -38,4 +48,24 @@ test("rejects malformed or contradictory measurement rows", () => {
     () => normalizeLatestMeasurements([{ ...currentReading, status: "missing" }]),
     /ongeldige meetregel/
   );
+});
+
+test("surfaces backend outages instead of returning demo measurements", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 503,
+    json: async () => ({ title: "Database unavailable" })
+  });
+
+  try {
+    await assert.rejects(
+      fetchLatestMeasurements(),
+      error => error instanceof ApiError
+        && error.status === 503
+        && error.message === "Database unavailable"
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
