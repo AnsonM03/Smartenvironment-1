@@ -7,11 +7,11 @@ namespace Backend.Features.Metingen
         string DeviceName,
         int MsgCount,
         DateTime Timestamp,
-        double Temperature,
+        double? Temperature,
         string TemperatureUnit,
-        double Pressure,
+        double? Pressure,
         string PressureUnit,
-        double Humidity,
+        double? Humidity,
         string HumidityUnit
     );
     // Alles wat kan worden opgehaald uit de database

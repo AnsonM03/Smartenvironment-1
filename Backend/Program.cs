@@ -38,6 +38,12 @@ builder.Services.AddScoped<IUrbanServices, UrbanServices>();
 //Registreer de SmartEnviroment-services voor dependency injection.
 builder.Services.AddScoped<IMetingService, MetingService>();
 
+var urbanSenseRequestsPerMinute = builder.Configuration.GetValue(
+    "UrbanSensePolling:RequestsPerMinute",
+    45);
+builder.Services.AddSingleton(new UrbanSenseRequestLimiter(urbanSenseRequestsPerMinute));
+builder.Services.AddHostedService<UrbanSensePollingService>();
+
 // Pas dit adres aan als je frontend op een andere poort draait.
 builder.Services.AddCors(options =>
 {

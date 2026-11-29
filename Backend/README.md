@@ -61,6 +61,16 @@ De backend stuurt de key naar Urban Sense via de header Ocp-Apim-Subscription-Ke
 
 Zet de echte key niet in Program.cs, frontendcode, screenshots of Git. Deel toegang alleen binnen de groep via een afgesproken privé-kanaal.
 
+## Databaseschema bijwerken
+
+Voer na het instellen van de databaseverbinding vanuit de map `Backend` de EF-migraties uit:
+
+```powershell
+dotnet ef database update
+```
+
+Dit is nodig voordat de achtergrondophaler metingen met ontbrekende waarden kan opslaan.
+
 ## Endpoints van onze backend
 
 Alle routes hieronder gebruiken http://localhost:5000 als basisadres.
@@ -71,6 +81,7 @@ Alle routes hieronder gebruiken http://localhost:5000 als basisadres.
 | GET | /api/devices | Beschikbare meetpunten ophalen |
 | GET | /api/devices/{deviceId}/latest | Laatste meting van een meetpunt ophalen |
 | GET | /api/devices/{deviceId}/telemetry?limit=100 | Historische metingen ophalen |
+| GET | /api/metingen/{deviceId} | Opgeslagen metingen uit de database ophalen |
 
 ### Meetpunten
 
@@ -78,7 +89,22 @@ Alle routes hieronder gebruiken http://localhost:5000 als basisadres.
 GET http://localhost:5000/api/devices
 ```
 
-Haal eerst de beschikbare devices op en gebruik een ID uit die response. Het aantal meetpunten kan wijzigen; hardcode daarom geen vaste lijst in de frontend.
+De response bevat `count` en een `devices`-array. Elk device heeft een `deviceId` en links naar `latest` en `telemetry`. Het aantal meetpunten kan wijzigen; hardcode daarom geen vaste lijst in de frontend.
+
+```json
+{
+  "count": 1,
+  "devices": [
+    {
+      "deviceId": "voorbeeld-device-01",
+      "links": {
+        "latest": "/api/devices/voorbeeld-device-01/latest",
+        "telemetry": "/api/devices/voorbeeld-device-01/telemetry"
+      }
+    }
+  ]
+}
+```
 
 ### Actuele meting
 
@@ -177,18 +203,26 @@ De timeout voor Urban Sense is 15 seconden. Als Urban Sense bij HTTP 429 een Ret
 
 Urban Sense staat 60 requests per 60 seconden per groep toe. Alle groepsleden en dashboardgebruikers delen deze limiet.
 
-Elke aanvraag aan een van onze drie data-endpoints veroorzaakt momenteel één externe aanvraag. Er is nog geen caching of automatische begrenzing in de backend.
+De backend haalt automatisch elke 60 seconden de laatste meting op voor ieder device. De device-lijst wordt elke 5 minuten bijgewerkt. Dit gebruikt `/latest`, niet `/telemetry`. De metingen worden in de database opgeslagen; de applicatie kan ze daaruit lezen zonder per gebruiker opnieuw Urban Sense aan te vragen.
 
-Begin bijvoorbeeld met iedere 30 of 60 seconden verversen en bereken het totaal voor alle devices en gebruikers. Drie meetpunten iedere 10 seconden ophalen kost al 18 requests per minuut voor alleen /latest. Historie en de lijst met meetpunten kosten extra requests.
+Alle uitgaande Urban Sense-aanvragen vanuit één backendproces delen een limiet van standaard 45 requests per minuut. Dit houdt 15 requests per minuut vrij ten opzichte van de groepslimiet. Pas de waarden aan via `UrbanSensePolling` in `appsettings.json`:
 
-Vraag de lijst met devices bij het openen van het dashboard op. Haal historie op wanneer die nodig is. Vermijd overlappende polling-aanvragen en stop timers wanneer een pagina wordt gesloten. Probeer een mislukte aanvraag niet direct in een eindeloze loop opnieuw.
+| Instelling | Standaard | Betekenis |
+| --- | --- | --- |
+| IntervalSeconds | 60 | Tijd tussen ophaalrondes |
+| DeviceRefreshMinutes | 5 | Hoe vaak de device-lijst wordt vernieuwd |
+| RequestsPerMinute | 45 | Maximale aanvragen per minuut vanuit dit backendproces |
+
+Een HTTP 429 pauzeert de achtergrondophaler volgens `Retry-After`; ontbreekt die header, dan wacht de taak één interval. De backend rate limit geldt per proces, niet voor andere groepsleden die Urban Sense rechtstreeks aanroepen. Draai daarom één backendpoller en laat applicatiegebruikers via de backend/database werken. Meerdere backendinstanties of andere directe API-clients vragen om een gedeelde, externe rate limiter om de groepslimiet centraal af te dwingen.
 
 ## Werking van de code
 
 - Program.cs registreert de services, CORS en routes.
 - De named HttpClient UrbanSense bevat de base URL, subscription header en timeout.
-- De routes sturen aanvragen naar de bijbehorende Urban Sense-endpoints.
-- HaalGegevensOp voert de externe aanvraag uit en handelt fouten gezamenlijk af.
+- UrbanSensePollingService ververst de device-lijst en slaat de laatste metingen op.
+- UrbanSenseRequestLimiter begrenst alle uitgaande aanvragen binnen één backendproces.
+- De Urban Sense-routes proxyen API-responses; `/api/metingen/{deviceId}` leest opgeslagen metingen uit de database.
+- `VoerVerzoekUitAsync` handelt fouten van de proxy-routes af.
 - Succesvolle JSON wordt ongewijzigd doorgestuurd.
 
 ## Handmatig controleren
@@ -205,10 +239,11 @@ Het root-endpoint controleert alleen of onze backend draait. Het bewijst niet da
 ## Nog uit te werken
 
 - Minimaal één extra databron integreren, zoals vereist in de projectopdracht.
-- Caching en gedeelde requestbegrenzing toevoegen.
-- Eigen datamodellen maken zodra de responsestructuren zijn gecontroleerd.
+- Een gedeelde requestlimiet toevoegen als de backend over meerdere instanties wordt geschaald.
+- De frontend sensordataweergave op de database-route aansluiten.
+- Kas- en zonekoppelingen voor devices in de database invullen.
 - Authenticatie en autorisatie toevoegen als gebruikersfuncties dat vereisen.
 - Configuratie en HTTPS voor de uiteindelijke hosting instellen.
 
-Deze eerste opzet heeft nog geen database, caching, authenticatie of automatische tests.
+De frontend gebruikt vooralsnog demo-data. De database bevat nog geen automatische kas- en zonekoppelingen voor de Urban Sense-devices.
 

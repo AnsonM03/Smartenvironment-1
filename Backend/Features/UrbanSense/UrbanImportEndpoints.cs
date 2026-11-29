@@ -17,6 +17,7 @@ public static class UrbanImportEndpoints
         int? limit,
         IUrbanServices urbanSense,
         SmartEnvironmentDbContext db,
+        HttpContext context,
         CancellationToken cancellationToken)
     {
         var aantal = limit ?? 10;
@@ -30,7 +31,14 @@ public static class UrbanImportEndpoints
             return Results.NotFound(new { bericht = "Meetpunt niet gevonden." });
 
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            if (response.Headers.RetryAfter is not null)
+            {
+                context.Response.Headers["Retry-After"] = response.Headers.RetryAfter.ToString();
+            }
+
             return Results.StatusCode(429);
+        }
 
         if (!response.IsSuccessStatusCode)
             return Results.Problem("Urban Sense kon de metingen niet leveren.", statusCode: 502);
