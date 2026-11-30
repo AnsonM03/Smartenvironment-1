@@ -5,10 +5,9 @@ import { fetchLatestMeasurements } from "../api/measurements.js";
 import { STATUS, TYPES, fmt, sensorStatus, canEditSensors } from "../lib/domain.js";
 import { updateSensorDetails } from "../lib/sensor-management.js";
 import { getIsometricScene } from "../lib/isometric.js";
-import { Badge, PageIntro, Modal, ActionsMenu, SelectionBar } from "../components/Common.jsx";
+import { Badge, PageIntro, SelectionBar } from "../components/Common.jsx";
 import IsometricMap from "../components/IsometricMap.jsx";
 import HistoryChart from "../components/HistoryChart.jsx";
-const blankEdit = { id:"", displayName:"", zone:"", x:50, y:50 };
 const LIVE_STATUS = {
   current: { label: "Actueel", badge: "good" },
   stale: { label: "Verouderd", badge: "stale" },
@@ -30,9 +29,6 @@ export default function Sensors() {
   const [zone,setZone] = useState(initialZone);
   const [status,setStatus] = useState(qs.get("status") || "all");
   const [selected,setSelected] = useState([]);
-  const [editor,setEditor] = useState(null);
-  const [form,setForm] = useState(blankEdit);
-  const [error,setError] = useState("");
   const [moveZone,setMoveZone] = useState("");
   const [latestMeasurements,setLatestMeasurements] = useState([]);
   const [latestLoading,setLatestLoading] = useState(true);
@@ -80,8 +76,6 @@ export default function Sensors() {
   const ids = rows.map(s=>s.id);
   const allSelected = ids.length>0 && ids.every(id=>selected.includes(id));
   const selectVisible = checked => setSelected(prev=>checked ? [...new Set([...prev,...ids])] : prev.filter(id=>!ids.includes(id)));
-  const openEditor = (sensor,mode) => { setEditor({ sensorId:sensor.id,mode }); setForm({ id:sensor.id,displayName:sensor.displayName || "",zone:sensor.zone,x:sensor.location?.x ?? 50,y:sensor.location?.y ?? 50 }); setError(""); };
-  function saveEdit(event) {event.preventDefault(); const next = structuredClone(data); const result = updateSensorDetails(next,editor.sensorId,{id:form.id,displayName:form.displayName,zone:form.zone,location:{x:form.x,y:form.y}});if(!result.ok) return setError(result.error);setData(next);setSelected(prev=>prev.map(id=>id===editor.sensorId?result.sensor.id:id));setEditor(null);notify(`Sensor ${result.sensor.id} gewijzigd (demo).`);}
   function moveSelected() {if(!canEditSensors(data.role)) return notify("Geen toestemming.");if(!moveZone||!Object.hasOwn(data.zones,moveZone)) return notify("Kies een zone.");if(!window.confirm(`${selected.length} sensor(en) naar Zone ${moveZone} verplaatsen?`))return;const next=structuredClone(data);let count=0;selected.forEach(id=>{const sensor=next.sensors.find(s=>s.id===id);if(!sensor)return; const result=updateSensorDetails(next,id,{id,displayName:sensor.displayName || "",zone:moveZone,location:sensor.location});if(result.ok)count++;});setData(next);setSelected([]);notify(`${count} sensor(en) verplaatst.`);}
   const alert = qs.get("alert") ? data.alerts.find(a=>a.id===qs.get("alert")) : null;
   return <main className="container container-main page"><PageIntro title="Sensordata" badge="DATABASE + DEMO"/>
@@ -114,8 +108,63 @@ export default function Sensors() {
       <SelectionBar count={selected.length} noun="sensoren" onSelectAll={()=>selectVisible(true)} onClear={()=>setSelected([])}>
         {canEditSensors(data.role) && <><select className="form-select form-select-sm" aria-label="Verplaats naar zone" value={moveZone} onChange={e=>setMoveZone(e.target.value)}><option value="">Verplaats naar zone…</option>{Object.keys(data.zones).map(z=><option key={z} value={z}>Zone {z}</option>)}</select><button type="button" className="btn btn-green btn-sm" disabled={!selected.length||!moveZone} onClick={moveSelected}>Verplaatsen</button></>}
       </SelectionBar>
-      <div className="table-responsive"><table className="table align-middle mb-0"><caption className="visually-hidden">Demo-sensorwaarden en statussen</caption><thead><tr><th><input className="form-check-input row-check" type="checkbox" aria-label="Alle gefilterde sensoren selecteren" checked={allSelected} onChange={e=>selectVisible(e.target.checked)}/></th><th>Sensor</th><th>Kas</th><th>Zone</th><th>Gewas</th><th>Type</th><th>Meetwaarde</th><th>Status</th><th>Verbinding</th><th>Laatste meting</th><th>Acties</th></tr></thead><tbody>{rows.map(s=>{const state=sensorStatus(s,data.zones);return <tr key={s.id}><td><input className="form-check-input row-check" type="checkbox" aria-label={`Selecteer sensor ${s.id}`} checked={selected.includes(s.id)} onChange={e=>setSelected(prev=>e.target.checked?[...new Set([...prev,s.id])]:prev.filter(x=>x!==s.id))}/></td><td>{s.id}</td><td>{data.zones[s.zone]?.greenhouse||"Kas onbekend"}</td><td>Zone {s.zone}</td><td>{data.zones[s.zone]?.crop||"—"}</td><td>{TYPES[s.type]?.label||s.type}</td><td>{s.online ? `${fmt(s.value,TYPES[s.type]?.decimals)} ${TYPES[s.type]?.unit}` : "—"}</td><td><Badge type={state}>{STATUS[state][0]}</Badge></td><td><Badge type={s.online?"good":"offline"}>{s.online?"Online":"Offline"}</Badge></td><td>{s.online?new Date(s.updated).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}):"Geen actuele data"}</td><td><ActionsMenu label={`Acties voor sensor ${s.id}`} actions={[{label:"Inzien",onClick:()=>openEditor(s,"view")},...(canEditSensors(data.role)?[{label:"Wijzigen",onClick:()=>openEditor(s,"edit") }]:[])]}/></td></tr>;})}</tbody></table></div>{!rows.length&&<p className="hint mt-3">Geen sensoren gevonden.</p>}
+      <div className="table-responsive">
+        <table className="table align-middle mb-0">
+          <caption className="visually-hidden">Demo-sensorwaarden en statussen</caption>
+          <thead>
+            <tr>
+              <th>
+                <input
+                  className="form-check-input row-check"
+                  type="checkbox"
+                  aria-label="Alle gefilterde sensoren selecteren"
+                  checked={allSelected}
+                  onChange={event => selectVisible(event.target.checked)}
+                />
+              </th>
+              <th>Sensor</th>
+              <th>Kas</th>
+              <th>Zone</th>
+              <th>Gewas</th>
+              <th>Type</th>
+              <th>Meetwaarde</th>
+              <th>Status</th>
+              <th>Verbinding</th>
+              <th>Laatste meting</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(sensor => {
+              const state = sensorStatus(sensor, data.zones);
+              return (
+                <tr key={sensor.id}>
+                  <td>
+                    <input
+                      className="form-check-input row-check"
+                      type="checkbox"
+                      aria-label={`Selecteer sensor ${sensor.id}`}
+                      checked={selected.includes(sensor.id)}
+                      onChange={event => setSelected(previous => event.target.checked
+                        ? [...new Set([...previous, sensor.id])]
+                        : previous.filter(id => id !== sensor.id))}
+                    />
+                  </td>
+                  <td>{sensor.id}</td>
+                  <td>{data.zones[sensor.zone]?.greenhouse || "Kas onbekend"}</td>
+                  <td>Zone {sensor.zone}</td>
+                  <td>{data.zones[sensor.zone]?.crop || "—"}</td>
+                  <td>{TYPES[sensor.type]?.label || sensor.type}</td>
+                  <td>{sensor.online ? `${fmt(sensor.value, TYPES[sensor.type]?.decimals)} ${TYPES[sensor.type]?.unit}` : "—"}</td>
+                  <td><Badge type={state}>{STATUS[state][0]}</Badge></td>
+                  <td><Badge type={sensor.online ? "good" : "offline"}>{sensor.online ? "Online" : "Offline"}</Badge></td>
+                  <td>{sensor.online ? new Date(sensor.updated).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }) : "Geen actuele data"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {!rows.length && <p className="hint mt-3">Geen sensoren gevonden.</p>}
     </section></>}
-    {editor && <Modal title={`Sensor ${editor.sensorId} ${editor.mode==="edit"?"wijzigen":"inzien"}`} onClose={()=>setEditor(null)}><form onSubmit={saveEdit}><div className="modal-body"><p className="hint">{editor.mode==="edit"?"Wijzigingen worden lokaal als demo bewaard.":"Opgeslagen sensorgegevens."}</p><div className="row g-3"><div className="col-md-6"><label className="form-label">Sensoridentificatie<input className="form-control" value={form.id} disabled={editor.mode!=="edit"} onChange={e=>setForm({...form,id:e.target.value})} required maxLength={50}/></label></div><div className="col-md-6"><label className="form-label">Sensornaam<input className="form-control" value={form.displayName} disabled={editor.mode!=="edit"} onChange={e=>setForm({...form,displayName:e.target.value})} maxLength={40}/></label></div><div className="col-md-6"><label className="form-label">Zone<select className="form-select" value={form.zone} disabled={editor.mode!=="edit"} onChange={e=>setForm({...form,zone:e.target.value})}>{Object.keys(data.zones).map(z=><option key={z} value={z}>Zone {z}</option>)}</select></label></div><div className="col-md-6"><label className="form-label">Kas<input className="form-control" readOnly value={data.zones[form.zone]?.greenhouse||""}/></label></div>{["x","y"].map(axis=><div className="col-md-6" key={axis}><label className="form-label">Sensorpositie {axis.toUpperCase()} (%)<input type="number" min="0" max="100" step="any" required className="form-control" disabled={editor.mode!=="edit"} value={form[axis]} onChange={e=>setForm({...form,[axis]:e.target.value})}/></label></div>)}</div>{error&&<p className="text-danger mt-3" role="alert">{error}</p>}</div><div className="modal-footer"><button className="btn btn-choice" type="button" onClick={()=>setEditor(null)}>Sluiten</button>{editor.mode==="edit" && <button className="btn btn-green" type="submit">Opslaan</button>}</div></form></Modal>}
   </main>;
 }
