@@ -40,10 +40,6 @@ namespace Backend.Features.Metingen
             });
 
             // De laatste 100 opgeslagen metingen ophalen.
-            group.MapGet("/{deviceId}", async (
-                string deviceId,
-                SmartEnvironmentDbContext db,
-                CancellationToken cancellationToken) =>
             group.MapGet("/actueel", async (
                 SmartEnvironmentDbContext db,
                 IConfiguration configuration,
@@ -108,7 +104,10 @@ namespace Backend.Features.Metingen
                 return Results.Ok(result);
             });
 
-            group.MapGet("/{deviceId}", async (string deviceId, SmartEnvironmentDbContext db) =>
+            group.MapGet("/{deviceId}", async (
+                string deviceId,
+                SmartEnvironmentDbContext db,
+                CancellationToken cancellationToken) =>
             {
                 var metingen = await db.Metingen
                     .AsNoTracking()
