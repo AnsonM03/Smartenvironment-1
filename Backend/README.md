@@ -82,6 +82,7 @@ Alle routes hieronder gebruiken http://localhost:5000 als basisadres.
 | GET | /api/devices/{deviceId}/latest | Laatste meting van een meetpunt ophalen |
 | GET | /api/devices/{deviceId}/telemetry?limit=100 | Historische metingen ophalen |
 | GET | /api/metingen/actueel | Laatste opgeslagen metingen van alle devices ophalen |
+| GET | /api/metingen/configuratie | Actuele GET /devices-catalogus ophalen en combineren met opgeslagen zonekoppelingen |
 | GET | /api/metingen/{deviceId} | Opgeslagen metingen uit de database ophalen |
 
 ### Meetpunten
