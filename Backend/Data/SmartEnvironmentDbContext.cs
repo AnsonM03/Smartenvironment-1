@@ -40,6 +40,7 @@ public sealed class Zone
 {
     public int Id { get; set; }
     public required string Name { get; set; }
+    public string? GreenhouseName { get; set; }
 }
 
 public sealed class Device
@@ -54,7 +55,7 @@ public sealed class Meting
     public Guid Id { get; set; }
     public required string DeviceId { get; set; }
     public DateTime TimestampUtc { get; set; }
-    public double Temperature { get; set; }
-    public double Humidity { get; set; }
-    public double Pressure { get; set; }
+    public double? Temperature { get; set; }
+    public double? Humidity { get; set; }
+    public double? Pressure { get; set; }
 }

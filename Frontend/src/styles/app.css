@@ -1860,3 +1860,14 @@ body[data-theme="dark"] .btn-choice { border-color: #546a59; }
   .users-toolbar-actions .btn { flex: 1 1 165px; }
   #beheer-panel-gebruikers .users-search .form-control { width: 100%; }
 }
+
+
+/* Kleine kasvoorbeelden in het zone-overzicht van Sensordata. */
+.zone-greenhouse-preview {
+  display: block;
+  width: 100%;
+  max-height: 150px;
+  object-fit: contain;
+  border-radius: 0.65rem;
+  background: rgba(110, 145, 120, 0.08);
+}
