@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeLatestMeasurements } from "../src/lib/latest-measurements.js";
+import {
+  getMeasurementsForZone,
+  normalizeLatestMeasurements
+} from "../src/lib/latest-measurements.js";
 import { fetchLatestMeasurements } from "../src/api/measurements.js";
 import { ApiError } from "../src/api/client.js";
 
@@ -48,6 +51,14 @@ test("rejects malformed or contradictory measurement rows", () => {
     () => normalizeLatestMeasurements([{ ...currentReading, status: "missing" }]),
     /ongeldige meetregel/
   );
+});
+
+test("returns no measurements until a zone is selected and scopes rows to that zone", () => {
+  const otherZone = { ...currentReading, greenhouseName: "Andere kas", zoneName: "Zuid" };
+  const selectedZone = { zoneName: currentReading.zoneName };
+
+  assert.deepEqual(getMeasurementsForZone([currentReading, otherZone], null), []);
+  assert.deepEqual(getMeasurementsForZone([currentReading, otherZone], selectedZone), [currentReading]);
 });
 
 test("surfaces backend outages instead of returning demo measurements", async () => {

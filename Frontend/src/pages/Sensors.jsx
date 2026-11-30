@@ -385,6 +385,7 @@ export default function Sensors() {
             )}
           </section>
         </>
+
       )}
     </main>
   );

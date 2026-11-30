@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDemo } from "../context/DemoContext.jsx";
+import { apiRequest } from "../api/client.js";
 import { PageIntro, Modal } from "../components/Common.jsx";
 import { START_ZONES, TYPES, canManage, clamp } from "../lib/domain.js";
 import { getIsometricScene, projectSensorToIsometric, unprojectSensorFromIsometric } from "../lib/isometric.js";
@@ -34,6 +35,47 @@ export default function Settings() {
   const [wizard,setWizard]=useState(null);
   const [draft,setDraft]=useState(null);
   const [error,setError]=useState("");
+  const [apiConfiguration,setApiConfiguration]=useState({zones:[],devices:[]});
+  const [apiLoading,setApiLoading]=useState(false);
+  const [apiError,setApiError]=useState("");
+  const [apiSaving,setApiSaving]=useState({});
+  const [deviceAssignments,setDeviceAssignments]=useState({});
+  const availableZoneNames=useMemo(
+    () => [...new Set([...Object.keys(data.zones), ...apiConfiguration.zones.map(zone=>zone.name)])].sort((a,b)=>a.localeCompare(b,"nl")),
+    [data.zones,apiConfiguration.zones]
+  );
+  useEffect(()=>{
+    let active=true;
+    setApiLoading(true);
+    apiRequest("/metingen/configuratie")
+      .then(configuration=>{
+        if(!active)return;
+        const safe={zones:configuration.zones||[],devices:configuration.devices||[]};
+        setApiConfiguration(safe);
+        setDeviceAssignments(Object.fromEntries(safe.devices.map(device=>[device.id,device.zoneName||""])));
+        setApiError("");
+      })
+      .catch(requestError=>{if(active)setApiError(requestError.message);})
+      .finally(()=>{if(active)setApiLoading(false);});
+    return ()=>{active=false;};
+  },[]);
+  async function saveApiDeviceZone(deviceId) {
+    setApiSaving(prev=>({...prev,[deviceId]:true}));
+    setApiError("");
+    try {
+      await apiRequest(`/metingen/devices/${encodeURIComponent(deviceId)}/zone`,{
+        method:"PUT",body:{zoneName:deviceAssignments[deviceId]||null}
+      });
+      const configuration=await apiRequest("/metingen/configuratie");
+      setApiConfiguration({zones:configuration.zones||[],devices:configuration.devices||[]});
+      setDeviceAssignments(Object.fromEntries((configuration.devices||[]).map(device=>[device.id,device.zoneName||""])));
+      notify(`Zonekoppeling voor ${deviceId} opgeslagen in de database.`);
+    } catch(requestError) {
+      setApiError(requestError.message);
+    } finally {
+      setApiSaving(prev=>({...prev,[deviceId]:false}));
+    }
+  }
   const firstZone=Object.keys(data.zones)[0];
   function openWizard(mode) {if(!manager)return;const name=mode==="new"?"":firstZone;if(!name&&mode!=="new")return notify("Er zijn nog geen zones.");setDraft(createDraft(data,name));setWizard({mode,step:mode==="sensors"?2:1});setError("");}
   function pickZone(name) {setDraft(createDraft(data,name));setError("");}
@@ -52,7 +94,17 @@ export default function Settings() {
   function removeZone() {const name=draft.original;if(!name||!Object.hasOwn(data.zones,name))return;if(Object.keys(data.zones).length<=1)return setError("De laatste zone kan niet worden verwijderd.");if(!window.confirm(`Zone ${name} met sensoren en waarschuwingen verwijderen?`))return;const next=structuredClone(data);delete next.zones[name];next.sensors=next.sensors.filter(s=>s.zone!==name);next.alerts=next.alerts.filter(a=>a.zone!==name);delete next.historyByZone[name];setData(next);setWizard(null);notify(`Zone ${name} verwijderd.`);}
   return <main className="container container-main page"><PageIntro title="Instellingen" badge=""/><div className="settings-choice" role="tablist" aria-label="Type instellingen"><button className={`btn btn-choice ${tab==="general"?"active":""}`} role="tab" aria-selected={tab==="general"} onClick={()=>setTab("general")}>Algemene instellingen</button>{manager&&<button className={`btn btn-choice ${tab==="zones"?"active":""}`} role="tab" aria-selected={tab==="zones"} onClick={()=>setTab("zones")}>Zone-instellingen</button>}</div>
     {tab==="general"&&<section className="panel settings-view" role="tabpanel"><h2>Algemeen</h2><p className="hint">Deze voorkeuren worden in deze browser bewaard.</p><div className="row g-3 mt-1"><div className="col-md-4"><label className="form-label">Weergave<select className="form-select" value={general.theme} onChange={e=>setGeneral({...general,theme:e.target.value})}><option value="dark">Donker</option><option value="light">Licht</option></select></label></div><div className="col-md-4"><label className="form-label">Demo-verversing<select className="form-select" value={general.refreshInterval} onChange={e=>setGeneral({...general,refreshInterval:e.target.value})}><option value="30">Elke 30 seconden</option><option value="60">Elke minuut</option><option value="300">Elke 5 minuten</option><option value="manual">Handmatig</option></select></label></div><div className="col-md-4 d-flex flex-column justify-content-end gap-2"><label className="form-check form-switch"><input className="form-check-input" type="checkbox" checked={general.notifications} onChange={e=>setGeneral({...general,notifications:e.target.checked})}/> Waarschuwingsbalk tonen</label><label className="form-check form-switch"><input className="form-check-input" type="checkbox" checked={general.soundAlerts} onChange={e=>setGeneral({...general,soundAlerts:e.target.checked})}/> Geluid bij meldingen (demo)</label></div></div><button className="btn btn-green mt-3" type="button" onClick={()=>{setData(prev=>({...prev,...general}));notify("Algemene instellingen opgeslagen.");}}>Algemene instellingen opslaan</button></section>}
-    {tab==="zones"&&manager&&<section className="panel settings-view" role="tabpanel"><h2>Zone-instellingen</h2><p className="hint mb-4">Maak een zone aan, wijzig een bestaande plattegrond of beheer de sensoren.</p><div className="zone-action-grid"><button type="button" className="zone-action" onClick={()=>openWizard("new")}><strong>Nieuwe zone toevoegen</strong><span>Doorloop de wizard voor een nieuwe kaszone.</span></button><button type="button" className="zone-action" onClick={()=>openWizard("edit")}><strong>Bestaande zone wijzigen</strong><span>Pas naam, kaart en grenswaarden aan.</span></button><button type="button" className="zone-action" onClick={()=>openWizard("sensors")}><strong>Sensoren wijzigen</strong><span>Hernoem, verplaats of verwijder sensoren.</span></button></div></section>}
+    {tab==="zones"&&manager&&<section className="panel settings-view" role="tabpanel"><h2>Zone-instellingen</h2><p className="hint mb-4">Maak een zone aan, wijzig een bestaande plattegrond of beheer de sensoren.</p><section className="panel mt-4" aria-labelledby="api-device-link-title">
+      <h3 id="api-device-link-title">API-sensoren aan zones koppelen</h3>
+      <p className="hint">De lijst wordt bij het openen opgehaald met GET /devices via de backend. Kies per API-device de zone waarin de sensor staat; elke koppeling wordt afzonderlijk opgeslagen in de database.</p>
+      {apiLoading&&<p className="hint" role="status">API-devices laden…</p>}
+      {apiError&&<p className="alert alert-danger" role="alert">API-koppelingen konden niet worden geladen of opgeslagen: {apiError}</p>}
+      {!apiLoading&&apiConfiguration.devices.length===0&&!apiError&&<p className="hint mb-0">De sensor-API heeft via GET /devices geen devices teruggegeven. Controleer de API-configuratie en probeer het opnieuw.</p>}
+      {apiConfiguration.devices.length>0&&<div className="table-responsive"><table className="table align-middle mb-0"><thead><tr><th>API-device</th><th>Zone</th><th>Actie</th></tr></thead><tbody>
+        {apiConfiguration.devices.map(device=><tr key={device.id}><td><strong>{device.name}</strong><span className="d-block hint">{device.id}</span></td><td><select className="form-select" aria-label={`Zone voor ${device.name}`} value={deviceAssignments[device.id]??device.zoneName??""} onChange={event=>setDeviceAssignments(prev=>({...prev,[device.id]:event.target.value}))}><option value="">Niet gekoppeld</option>{availableZoneNames.filter(zone=>!apiConfiguration.devices.some(other=>other.id!==device.id&&other.zoneName===zone)).map(zone=><option key={zone} value={zone}>Zone {zone}</option>)}</select></td><td><button type="button" className="btn btn-green" disabled={Boolean(apiSaving[device.id])} onClick={()=>saveApiDeviceZone(device.id)}>{apiSaving[device.id]?"Opslaan…":"Opslaan"}</button></td></tr>)}
+      </tbody></table></div>}
+    </section>
+    <div className="zone-action-grid"><button type="button" className="zone-action" onClick={()=>openWizard("new")}><strong>Nieuwe zone toevoegen</strong><span>Doorloop de wizard voor een nieuwe kaszone.</span></button><button type="button" className="zone-action" onClick={()=>openWizard("edit")}><strong>Bestaande zone wijzigen</strong><span>Pas naam, kaart en grenswaarden aan.</span></button><button type="button" className="zone-action" onClick={()=>openWizard("sensors")}><strong>Sensoren wijzigen</strong><span>Hernoem, verplaats of verwijder sensoren.</span></button></div></section>}
     {wizard&&draft&&<Modal wide title={wizard.mode==="new"?"Zone toevoegen":wizard.mode==="edit"?"Zone wijzigen":"Sensoren wijzigen"} subtitle={`Stap ${wizard.step} van 3`} onClose={()=>setWizard(null)}><div className="modal-body">
       {wizard.step===1&&<div className="row g-3">{wizard.mode==="sensors"&&<div className="col-12"><label className="form-label">Zone kiezen<select className="form-select" value={draft.original} onChange={e=>pickZone(e.target.value)}>{Object.keys(data.zones).map(z=><option key={z}>{z}</option>)}</select></label></div>}{wizard.mode==="edit"&&<div className="col-12"><label className="form-label">Zone kiezen<select className="form-select" value={draft.original} onChange={e=>pickZone(e.target.value)}>{Object.keys(data.zones).map(z=><option key={z}>{z}</option>)}</select></label></div>}
         {wizard.mode!=="sensors"&&<><div className="col-md-6"><label className="form-label">Zonenaam <span className="required">*</span><input className="form-control" required maxLength={30} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label></div>

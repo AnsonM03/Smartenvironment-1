@@ -30,3 +30,8 @@ export function normalizeLatestMeasurements(payload) {
     return row;
   });
 }
+
+export function getMeasurementsForZone(rows, zone) {
+  if (!zone) return [];
+  return rows.filter(row => row.zoneName === zone.zoneName);
+}
