@@ -783,13 +783,12 @@ function saveSensorDetails(event) {
 // HISTORISCHE GRAFIEKEN
 // ========================================
 
-const measurementApi = "http://127.0.0.1:5080";
 let chartRows = [];
 let chartMessage = "Meetpunten laden…";
 let chartRequest;
 
 async function getMeasurementJson(path, signal) {
-  const response = await fetch(measurementApi + path, { signal });
+  const response = await fetch(path, { signal });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
