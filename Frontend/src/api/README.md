@@ -1,11 +1,11 @@
-# API-koppeling (nog niet actief)
+# API-koppeling
 
-De frontend werkt zelfstandig met demo-data. De API-client (`client.js`) regelt fetch, cookies en statusfouten. Voeg pas endpoint-specifieke servicebestanden toe wanneer de backendgroep de echte routes en DTO's heeft bevestigd.
+De sensordataweergave haalt de actuele metingen op via het bevestigde backend-endpoint `GET /api/metingen/actueel`. De API-client (`client.js`) regelt fetch, cookies en statusfouten; `measurements.js` valideert de response voordat de pagina die toont.
 
-Af te stemmen: URL/poort, CORS of Vite-proxy, routes voor zones/sensoren/metingen/alerts/gebruikers, JSON DTO-vormen, paginering, tijdstempels en timezone, login/logout/me, server-side rechten, CSRF/cookiebeleid en SignalR als dat is afgesproken.
+De backendresponse bevat per device temperatuur, luchtvochtigheid en druk, inclusief waarde, eenheid, UTC-meettijd, kas, zone en status (`current`, `stale` of `missing`). Andere frontendonderdelen gebruiken nog demo-data; de demo-rolkeuze is geen authenticatie.
 
-Voorbeeld bij bevestigde routes: `apiRequest('/sensors')`. Dit is **geen** claim dat `/api/sensors` al bestaat.
+Lokaal proxy't Vite `/api` standaard naar `http://localhost:5012`, de HTTP-poort van het backend-launchprofiel. Stel `VITE_BACKEND_TARGET` in als de backend op een andere URL draait. Start of herstart Vite nadat je deze instelling hebt gewijzigd. Zonder proxy moet de backend CORS expliciet de frontend-origin toestaan.
 
-Schakel daarna bewust de demo-datalaag om naar een API-backed hook/service. Houd loading/empty/error/success states apart en gebruik AbortController voor actuele requests. De huidige demo-rolkeuze is **geen** authenticatie.
+De sensordataweergave scheidt laad-, lege- en foutstatussen en annuleert requests met `AbortController` wanneer de pagina sluit of opnieuw laadt.
 
 `createResource.js` biedt optioneel een kleine CRUD-factory (`list`, `get`, `create`, `update`, `remove`), zodat de backendgroep per controller een **bevestigde** `collectionPath` en eventuele eigen `itemPath` kan doorgeven. Zet de werkelijke routes in één domeinspecifiek API-bestand; gebruik geen verzonnen routes in de UI.

@@ -15,7 +15,12 @@ namespace Backend.Features.Metingen
         }
         public async Task ProcessMetingAsync(CreateMetingDto dto, CancellationToken cancellationToken = default)
         {
-            if (dto.Temperature < -40 || dto.Temperature > 80) return;
+            if (dto.Temperature is < -40 or > 80)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(dto.Temperature),
+                    "Temperature must be between -40 and 80 degrees Celsius.");
+            }
 
             var utcTimestamp = dto.Timestamp.Kind == DateTimeKind.Utc
                 ? dto.Timestamp
@@ -26,17 +31,20 @@ namespace Backend.Features.Metingen
 
             if (exists) return;
 
-            var deviceExists = await _dbContext.Devices
-                .AnyAsync(d => d.Id == dto.DeviceId, cancellationToken);
+            var device = await _dbContext.Devices
+                .SingleOrDefaultAsync(d => d.Id == dto.DeviceId, cancellationToken);
 
-            if (!deviceExists)
+            if (device is null)
             {
-                var newDevice = new Device
+                _dbContext.Devices.Add(new Device
                 {
                     Id = dto.DeviceId,
                     Name = dto.DeviceName ?? "Onbekend meetpunt"
-                };
-                _dbContext.Devices.Add(newDevice);
+                });
+            }
+            else if (!string.IsNullOrWhiteSpace(dto.DeviceName))
+            {
+                device.Name = dto.DeviceName;
             }
 
             var meting = new Meting

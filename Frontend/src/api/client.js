@@ -1,6 +1,4 @@
-// Real API adapter, ready for the team to connect.
-// The React demo does NOT automatically call unconfirmed routes.
-const baseUrl = import.meta.env.VITE_API_BASE_URL || "/api";
+const baseUrl = import.meta.env?.VITE_API_BASE_URL || "/api";
 
 export class ApiError extends Error {
   constructor(status, message) {
