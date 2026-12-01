@@ -74,6 +74,12 @@ export default function Sensors() {
   const [latestError, setLatestError] = useState("");
   const [latestFetchedAt, setLatestFetchedAt] = useState(null);
   const [latestReload, setLatestReload] = useState(0);
+  const [previousPeriod, setPreviousPeriod] = useState("loaded");
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
+  const [appliedRange, setAppliedRange] = useState(null);
+  const [periodModalOpen, setPeriodModalOpen] = useState(false);
+  const [periodError, setPeriodError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -168,6 +174,166 @@ export default function Sensors() {
   const periodLabel = period === "loaded"
     ? "Laatste 100 opgeslagen metingen"
     : `Laatste ${period} uur`;
+    const sortedValidRows = useMemo(
+    () => [...validRows]
+      .filter(row => Number.isFinite(Date.parse(row.timestampUtc)))
+      .sort((a, b) => Date.parse(a.timestampUtc) - Date.parse(b.timestampUtc)),
+    [validRows]
+  );
+
+  const earliestRowMs = sortedValidRows.length
+    ? Date.parse(sortedValidRows[0].timestampUtc)
+    : null;
+  const latestRowMs = sortedValidRows.length
+    ? Date.parse(sortedValidRows[sortedValidRows.length - 1].timestampUtc)
+    : null;
+
+  if (period === "custom") {
+    const customFiltered = appliedRange
+      ? sortedValidRows.filter(row => {
+          const time = Date.parse(row.timestampUtc);
+          return time >= appliedRange.start && time <= appliedRange.end;
+        })
+      : [];
+    visibleRows.splice(0, visibleRows.length, ...customFiltered);
+  }
+
+  function toDateTimeLocal(dateValue) {
+    const date = new Date(dateValue);
+    if (Number.isNaN(date.getTime())) return "";
+    const offsetMs = date.getTimezoneOffset() * 60000;
+    return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+  }
+
+  function openCustomPeriodModal() {
+    setPeriodError("");
+    if (appliedRange) {
+      setCustomStart(toDateTimeLocal(appliedRange.start));
+      setCustomEnd(toDateTimeLocal(appliedRange.end));
+    } else if (earliestRowMs && latestRowMs) {
+      const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+      const defaultStart = Math.max(earliestRowMs, latestRowMs - thirtyDaysMs);
+      setCustomStart(toDateTimeLocal(defaultStart));
+      setCustomEnd(toDateTimeLocal(latestRowMs));
+    } else {
+      const now = new Date();
+      setCustomStart(toDateTimeLocal(now.getTime() - 24 * 60 * 60 * 1000));
+      setCustomEnd(toDateTimeLocal(now));
+    }
+    setPeriodModalOpen(true);
+  }
+
+  function closeCustomPeriodModal() {
+    setPeriodModalOpen(false);
+    setPeriodError("");
+    if (period === "custom" && !appliedRange) {
+      setPeriod(previousPeriod);
+    }
+  }
+
+  function applyCustomPeriod(event) {
+    event.preventDefault();
+    setPeriodError("");
+
+    if (!customStart || !customEnd) {
+      setPeriodError("Vul zowel een begin- als einddatum en -tijd in.");
+      return;
+    }
+
+    const startMs = Date.parse(customStart);
+    const endMs = Date.parse(customEnd);
+    const nowMs = Date.now();
+    const minRealisticMs = Date.parse("2020-01-01T00:00:00");
+    const maxSpanMs = 30 * 24 * 60 * 60 * 1000;
+
+    if (Number.isNaN(startMs) || Number.isNaN(endMs)) {
+      setPeriodError("Ongeldige datum of tijd ingevoerd.");
+      return;
+    }
+
+    if (endMs <= startMs) {
+      setPeriodError("De eindperiode moet na de beginperiode liggen.");
+      return;
+    }
+
+    if (startMs > nowMs || endMs > nowMs) {
+      setPeriodError("Een periode in de toekomst is niet toegestaan.");
+      return;
+    }
+
+    if (startMs < minRealisticMs) {
+      setPeriodError("Onrealistische periode. Kies een geldige datum.");
+      return;
+    }
+
+    if (endMs - startMs > maxSpanMs) {
+      setPeriodError("De gekozen periode mag maximaal 30 dagen lang zijn.");
+      return;
+    }
+    if (!earliestRowMs || !latestRowMs) {
+      setPeriodError("Er zijn geen opgeslagen metingen beschikbaar voor dit meetpunt.");
+      return;
+    }
+
+    const minAllowedMs = Math.floor(earliestRowMs / 60000) * 60000;
+    const maxAllowedMs = Math.ceil(latestRowMs / 60000) * 60000;
+
+    if (startMs < minAllowedMs || endMs > maxAllowedMs) {
+      setPeriodError(
+        `Deze periode valt buiten de beschikbare metingen (${formatMeasurementTime(earliestRowMs)} t/m ${formatMeasurementTime(latestRowMs)}).`
+      );
+      return;
+    }
+
+    setAppliedRange({ start: startMs, end: endMs });
+    setPeriod("custom");
+    setPeriodModalOpen(false);
+  }
+
+  useEffect(() => {
+    if (period === "custom") {
+      openCustomPeriodModal();
+    } else {
+      setPreviousPeriod(period);
+    }
+  }, [period]);
+
+  useEffect(() => {
+    if (!zoneSelected) return;
+    const section = document.querySelector('section[aria-labelledby="history-title"]');
+    if (!section) return;
+
+    const updatePeriodPosition = () => {
+      const hints = section.querySelectorAll("p.hint");
+      const sourceHint = hints[0];
+      const chartBox = sourceHint?.nextElementSibling;
+      if (chartBox && chartBox.tagName !== "P") {
+        section.style.setProperty("--history-period-top", `${chartBox.offsetTop + 14}px`);
+      } else if (sourceHint) {
+        section.style.setProperty(
+          "--history-period-top",
+          `${sourceHint.offsetTop + sourceHint.offsetHeight + 12}px`
+        );
+      }
+    };
+
+    updatePeriodPosition();
+    window.addEventListener("resize", updatePeriodPosition);
+
+    const summary = section.querySelector("div.d-flex + .history-metric-buttons + p, div.d-flex + p");
+    if (summary && period === "custom") {
+      const customText = appliedRange
+        ? `${formatMeasurementTime(appliedRange.start)} – ${formatMeasurementTime(appliedRange.end)}`
+        : "Aangepaste periode";
+      summary.childNodes.forEach(node => {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent.includes("Laatste custom uur")) {
+          node.textContent = node.textContent.replace("Laatste custom uur", customText);
+        }
+      });
+    }
+
+    return () => window.removeEventListener("resize", updatePeriodPosition);
+  }, [zoneSelected, period, appliedRange, metric, selectedDevice, visibleRows.length, historyLoading, historyError]);
 
   function sceneForZone(zone) {
     return resolveZoneScene(
@@ -482,8 +648,31 @@ export default function Sensors() {
                   <option value="loaded">Laatste 100 opgeslagen metingen</option>
                   <option value="24">Laatste 24 uur</option>
                   <option value="168">Laatste 7 dagen</option>
+                  <option value="custom">Aangepast</option>
                 </select>
               </label>
+            </div>
+            <div className="history-metric-buttons" role="group" aria-label="Meetwaarde">
+              {Object.entries(TYPES).map(([key, info]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`btn btn-choice history-metric-btn${metric === key ? " active" : ""}`}
+                  aria-pressed={metric === key}
+                  onClick={() => setMetric(key)}
+                >
+                  {info.label} ({info.unit})
+                </button>
+              ))}
+              {period === "custom" && (
+                <button
+                  type="button"
+                  className="btn btn-choice history-custom-edit-btn"
+                  onClick={openCustomPeriodModal}
+                >
+                  Aangepaste periode wijzigen
+                </button>
+              )}
             </div>
             <p>{selectedDevice?.name || "Geen meetpunt geselecteerd"}
               {" · "}{zoneLabel}{" · "}{periodLabel}{" · "}{TYPES[metric].unit}</p>
@@ -496,6 +685,86 @@ export default function Sensors() {
             {!historyLoading && !historyError && visibleRows.length > 0 && (
               <DatabaseChart key={`${deviceId}-${metric}-${period}`} rows={visibleRows} metric={metric}
                 limits={localZone?.limits?.[metric]} />
+            )}
+            {periodModalOpen && (
+              <div
+                className="custom-period-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="custom-period-modal-title"
+                onClick={event => {
+                  if (event.target === event.currentTarget) closeCustomPeriodModal();
+                }}
+              >
+                <div className="custom-period-modal">
+                  <div className="custom-period-header">
+                    <h3 id="custom-period-modal-title">Aangepaste periode kiezen</h3>
+                    <button
+                      type="button"
+                      className="btn-close"
+                      aria-label="Sluiten"
+                      onClick={closeCustomPeriodModal}
+                    />
+                  </div>
+                  <form onSubmit={applyCustomPeriod} noValidate>
+                    <p className="hint mb-3">
+                      Kies een begin- en einddatum van maximaal 30 dagen.
+                      {earliestRowMs && latestRowMs
+                        ? ` Beschikbaar bereik: ${formatMeasurementTime(earliestRowMs)} t/m ${formatMeasurementTime(latestRowMs)}.`
+                        : ""}
+                    </p>
+                    <div className="mb-3">
+                      <label className="form-label" htmlFor="custom-period-start">Beginperiode</label>
+                      <input
+                        id="custom-period-start"
+                        type="datetime-local"
+                        className="form-control"
+                        value={customStart}
+                        min={earliestRowMs ? toDateTimeLocal(earliestRowMs) : undefined}
+                        max={latestRowMs ? toDateTimeLocal(latestRowMs) : toDateTimeLocal(new Date())}
+                        onChange={event => {
+                          setCustomStart(event.target.value);
+                          setPeriodError("");
+                        }}
+                        required
+                      />
+                    </div>
+                    <div className="mb-3">
+                      <label className="form-label" htmlFor="custom-period-end">Eindperiode</label>
+                      <input
+                        id="custom-period-end"
+                        type="datetime-local"
+                        className="form-control"
+                        value={customEnd}
+                        min={earliestRowMs ? toDateTimeLocal(earliestRowMs) : undefined}
+                        max={latestRowMs ? toDateTimeLocal(latestRowMs) : toDateTimeLocal(new Date())}
+                        onChange={event => {
+                          setCustomEnd(event.target.value);
+                          setPeriodError("");
+                        }}
+                        required
+                      />
+                    </div>
+                    {periodError && (
+                      <p className="alert alert-danger py-2 px-3 mb-3" role="alert">
+                        {periodError}
+                      </p>
+                    )}
+                    <div className="d-flex justify-content-end gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-choice"
+                        onClick={closeCustomPeriodModal}
+                      >
+                        Annuleren
+                      </button>
+                      <button type="submit" className="btn btn-green">
+                        Toepassen
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
             )}
           </section>
         </>

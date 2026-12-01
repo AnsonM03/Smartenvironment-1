@@ -291,4 +291,3 @@ Het root-endpoint controleert alleen of onze backend draait. Het bewijst niet da
 - Configuratie en HTTPS voor de uiteindelijke hosting instellen.
 
 De frontend gebruikt vooralsnog demo-data. De database bevat nog geen automatische kas- en zonekoppelingen voor de Urban Sense-devices.
-
