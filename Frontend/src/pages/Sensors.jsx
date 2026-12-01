@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import useMeasurements from "../api/useMeasurements.js";
 import { fetchLatestMeasurements } from "../api/measurements.js";
 import { Badge, PageIntro } from "../components/Common.jsx";
 import DatabaseChart from "../components/DatabaseChart.jsx";
 import { fmt, TYPES } from "../lib/domain.js";
 import { getIsometricScene } from "../lib/isometric.js";
+import { resolveZoneScene } from "../lib/zone-scene.js";
+import { useDemo } from "../context/DemoContext.jsx";
 
 const LIVE_STATUS = {
   current: { label: "Actueel", badge: "good" },
@@ -26,6 +29,13 @@ function hasMeasurement(value) {
 }
 
 export default function Sensors() {
+  const [searchParams] = useSearchParams();
+  const requestedDevice = searchParams.get("device");
+  const requestedMetric = searchParams.get("metric");
+  const requestKey = requestedDevice
+    ? JSON.stringify([requestedDevice, requestedMetric]) : null;
+  const [appliedRequest, setAppliedRequest] = useState(null);
+  const { data: layoutData, setData: setLayoutData } = useDemo();
   const {
     devices,
     zones,
@@ -41,7 +51,6 @@ export default function Sensors() {
   const [measurementStatus, setMeasurementStatus] = useState("all");
   const [metric, setMetric] = useState("temperature");
   const [period, setPeriod] = useState("loaded");
-  const [mapChoices, setMapChoices] = useState({});
   const [latestMeasurements, setLatestMeasurements] = useState([]);
   const [latestLoading, setLatestLoading] = useState(true);
   const [latestError, setLatestError] = useState("");
@@ -93,6 +102,16 @@ export default function Sensors() {
       : selectedZone && device.zoneId === selectedZone.id
   ), [devices, selectedZone, withoutZone]);
 
+  useEffect(() => {
+    if (!requestKey || appliedRequest === requestKey) return;
+    const requested = devices.find(device => device.id === requestedDevice);
+    if (!requested) return;
+    setSelectedZoneId(requested.zoneId == null ? "unassigned" : String(requested.zoneId));
+    setDeviceId(requested.id);
+    if (Object.hasOwn(TYPES, requestedMetric)) setMetric(requestedMetric);
+    setAppliedRequest(requestKey);
+  }, [requestKey, requestedDevice, requestedMetric, appliedRequest, devices, setDeviceId]);
+
   const zoneDeviceIds = useMemo(
     () => new Set(zoneDevices.map(device => device.id)),
     [zoneDevices]
@@ -107,11 +126,11 @@ export default function Sensors() {
 
   // De dropdown en grafiek gebruiken altijd hetzelfde meetpunt.
   useEffect(() => {
-    if (!zoneSelected) return;
+    if (!zoneSelected || (requestKey && appliedRequest !== requestKey)) return;
     if (!zoneDevices.some(device => device.id === deviceId)) {
       setDeviceId(zoneDevices[0]?.id ?? "");
     }
-  }, [zoneSelected, zoneDevices, deviceId, setDeviceId]);
+  }, [zoneSelected, zoneDevices, deviceId, setDeviceId, requestKey, appliedRequest]);
 
   const selectedDevice = zoneDevices.find(
     device => device.id === deviceId
@@ -126,15 +145,44 @@ export default function Sensors() {
     ? "Laatste 100 opgeslagen metingen"
     : `Laatste ${period} uur`;
 
-  const greenhouseName = zoneMeasurements.find(
-    row => row.greenhouseName
-  )?.greenhouseName;
-  const databaseScene = getIsometricScene({
-    greenhouse: selectedZone?.greenhouseName || greenhouseName,
-  });
-  const scene = databaseScene || getIsometricScene({
-    greenhouse: mapChoices[selectedZoneId],
-  });
+  function sceneForZone(zone) {
+    return resolveZoneScene(
+      zone,
+      layoutData.zones,
+      layoutData.zoneMapPreferences,
+      latestMeasurements
+    );
+  }
+
+  const scene = sceneForZone(selectedZone);
+
+  function saveMapIllustration(illustration) {
+    const chosenScene = getIsometricScene({ greenhouse: illustration });
+    if (!selectedZone || !chosenScene) return;
+
+    setLayoutData(previous => {
+      if (Object.hasOwn(previous.zones, selectedZone.name)) {
+        return {
+          ...previous,
+          zones: {
+            ...previous.zones,
+            [selectedZone.name]: {
+              ...previous.zones[selectedZone.name],
+              mapImage: chosenScene.image,
+            },
+          },
+        };
+      }
+
+      return {
+        ...previous,
+        zoneMapPreferences: {
+          ...previous.zoneMapPreferences,
+          [selectedZone.id]: { mapImage: chosenScene.image },
+        },
+      };
+    });
+  }
 
   function selectZone(id) {
     setSelectedZoneId(id);
@@ -149,6 +197,11 @@ export default function Sensors() {
   return (
     <main className="container container-main page">
       <PageIntro title="Sensordata" />
+      {requestedDevice && !historyLoading && !historyError
+        && !devices.some(device => device.id === requestedDevice) && (
+          <p role="alert">Het gekoppelde meetpunt is niet meer beschikbaar in de database.</p>
+        )}
+
 
       {!zoneSelected ? (
         <section className="panel" aria-labelledby="zone-selection-title">
@@ -178,7 +231,14 @@ export default function Sensors() {
               <div className="col-sm-6 col-lg-4" key={zone.id}>
                 <button className="btn btn-choice w-100 text-start p-3"
                   type="button" onClick={() => selectZone(String(zone.id))}>
-                  <strong className="d-block">Zone {zone.name}</strong>
+                  {sceneForZone(zone) && (
+                    <img
+                      className="zone-greenhouse-preview"
+                      src={sceneForZone(zone).image}
+                      alt={`Kasillustratie van Zone ${zone.name}`}
+                    />
+                  )}
+                  <strong className="d-block mt-2">Zone {zone.name}</strong>
                   <span className="d-block hint">
                     {devices.filter(device => device.zoneId === zone.id).length} meetpunten
                   </span>
@@ -209,21 +269,19 @@ export default function Sensors() {
           {!withoutZone && (
             <section className="panel mb-4" aria-labelledby="map-title">
               <h2 id="map-title">Kasplattegrond</h2>
-              {!databaseScene && (
-                <label className="mb-3" htmlFor="map-illustration">
-                  Kasillustratie
-                  <select id="map-illustration" className="form-select w-auto"
-                    value={mapChoices[selectedZoneId] ?? ""}
-                    onChange={event => setMapChoices(previous => ({
-                      ...previous,
-                      [selectedZoneId]: event.target.value,
-                    }))}>
-                    <option value="">Kies een illustratie</option>
-                    <option value="Glazen kas">Glazen kas</option>
-                    <option value="Foliekas">Foliekas</option>
-                  </select>
-                </label>
-              )}
+              <label className="mb-3" htmlFor="map-illustration">
+                Kasillustratie
+                <select
+                  id="map-illustration"
+                  className="form-select w-auto"
+                  value={scene?.name ?? ""}
+                  onChange={event => saveMapIllustration(event.target.value)}
+                >
+                  <option value="" disabled>Kies een illustratie</option>
+                  <option value="Glazen kas">Glazen kas</option>
+                  <option value="Foliekas">Foliekas</option>
+                </select>
+              </label>
               {scene ? (
                 <div className="sensor-iso-view mb-3" role="region"
                   aria-label={`Kasillustratie voor Zone ${zoneLabel}`}>
