@@ -314,7 +314,10 @@ namespace Backend.Features.Metingen
                 timestampUtc,
                 device.GreenhouseName,
                 device.ZoneName,
-                status);
+                status)
+            {
+                StaleAfterMinutes = staleAfter.TotalMinutes
+            };
         }
 
         private sealed record DeviceLocation(
