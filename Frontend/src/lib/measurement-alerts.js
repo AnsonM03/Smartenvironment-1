@@ -27,6 +27,7 @@ export function buildMeasurementAlerts(readings) {
             timestampUtc: row.timestampUtc,
             greenhouseName: row.greenhouseName,
             zoneName: row.zoneName,
+            staleAfterMinutes: row.staleAfterMinutes,
         }];
     });
 }
@@ -38,4 +39,26 @@ export function withHandling(alerts, handling) {
             ? saved.state : "open";
         return { ...alert, state, resolvedAt: state === "resolved" ? saved?.resolvedAt : null };
     });
+}
+
+
+// Meldingen ontstaan uit de door de backend beoordeelde datakwaliteit.
+export function describeAlert(alert) {
+    const minutes = alert.staleAfterMinutes;
+    const knownThreshold = typeof minutes === "number"
+        && Number.isFinite(minutes) && minutes > 0;
+    if (alert.level === "stale") {
+        return {
+            cause: "De laatste opgeslagen meting is ouder dan de toegestane meetleeftijd.",
+            severity: "Waarschuwing: verouderde gegevens",
+            threshold: knownThreshold
+                ? `Maximale meetleeftijd: ${minutes.toLocaleString("nl-NL")} minuten.`
+                : "De backend heeft de maximale meetleeftijd niet doorgegeven.",
+        };
+    }
+    return {
+        cause: "Voor dit meettype ontbreekt een geldige opgeslagen meetwaarde.",
+        severity: "Waarschuwing: ontbrekende gegevens",
+        threshold: "Er wordt een beschikbare meetwaarde verwacht.",
+    };
 }

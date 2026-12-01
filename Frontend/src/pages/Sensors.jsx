@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import useMeasurements from "../api/useMeasurements.js";
 import { fetchLatestMeasurements } from "../api/measurements.js";
 import { Badge, PageIntro } from "../components/Common.jsx";
@@ -28,6 +29,12 @@ function hasMeasurement(value) {
 }
 
 export default function Sensors() {
+  const [searchParams] = useSearchParams();
+  const requestedDevice = searchParams.get("device");
+  const requestedMetric = searchParams.get("metric");
+  const requestKey = requestedDevice
+    ? JSON.stringify([requestedDevice, requestedMetric]) : null;
+  const [appliedRequest, setAppliedRequest] = useState(null);
   const { data: layoutData, setData: setLayoutData } = useDemo();
   const {
     devices,
@@ -95,6 +102,16 @@ export default function Sensors() {
       : selectedZone && device.zoneId === selectedZone.id
   ), [devices, selectedZone, withoutZone]);
 
+  useEffect(() => {
+    if (!requestKey || appliedRequest === requestKey) return;
+    const requested = devices.find(device => device.id === requestedDevice);
+    if (!requested) return;
+    setSelectedZoneId(requested.zoneId == null ? "unassigned" : String(requested.zoneId));
+    setDeviceId(requested.id);
+    if (Object.hasOwn(TYPES, requestedMetric)) setMetric(requestedMetric);
+    setAppliedRequest(requestKey);
+  }, [requestKey, requestedDevice, requestedMetric, appliedRequest, devices, setDeviceId]);
+
   const zoneDeviceIds = useMemo(
     () => new Set(zoneDevices.map(device => device.id)),
     [zoneDevices]
@@ -109,11 +126,11 @@ export default function Sensors() {
 
   // De dropdown en grafiek gebruiken altijd hetzelfde meetpunt.
   useEffect(() => {
-    if (!zoneSelected) return;
+    if (!zoneSelected || (requestKey && appliedRequest !== requestKey)) return;
     if (!zoneDevices.some(device => device.id === deviceId)) {
       setDeviceId(zoneDevices[0]?.id ?? "");
     }
-  }, [zoneSelected, zoneDevices, deviceId, setDeviceId]);
+  }, [zoneSelected, zoneDevices, deviceId, setDeviceId, requestKey, appliedRequest]);
 
   const selectedDevice = zoneDevices.find(
     device => device.id === deviceId
@@ -180,6 +197,11 @@ export default function Sensors() {
   return (
     <main className="container container-main page">
       <PageIntro title="Sensordata" />
+      {requestedDevice && !historyLoading && !historyError
+        && !devices.some(device => device.id === requestedDevice) && (
+          <p role="alert">Het gekoppelde meetpunt is niet meer beschikbaar in de database.</p>
+        )}
+
 
       {!zoneSelected ? (
         <section className="panel" aria-labelledby="zone-selection-title">

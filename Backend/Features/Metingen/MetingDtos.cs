@@ -41,5 +41,8 @@ namespace Backend.Features.Metingen
         string? GreenhouseName,
         string? ZoneName,
         string Status
-    );
+    )
+    {
+        public double? StaleAfterMinutes { get; init; }
+    }
 }

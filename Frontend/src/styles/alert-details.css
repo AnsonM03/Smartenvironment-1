@@ -1,0 +1,221 @@
+.alert-detail-content {
+    color: var(--text);
+    display: grid;
+    gap: 20px;
+}
+
+.alert-detail-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.alert-detail-cause {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid var(--warning);
+    border-left-width: 4px;
+    border-radius: 12px;
+    background: var(--surface-raised);
+}
+
+.alert-detail-symbol {
+    flex: 0 0 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--warning);
+    color: var(--warning);
+    border-radius: 50%;
+    font-weight: 800;
+}
+
+.alert-detail-content h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 10px;
+}
+
+.alert-detail-cause p {
+    margin: 0;
+    line-height: 1.65;
+}
+
+.alert-detail-cause .alert-detail-condition {
+    color: var(--muted);
+    font-size: .9rem;
+    margin-top: 6px;
+}
+
+.alert-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.alert-detail-card {
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid var(--edge);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.alert-detail-value {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 18px 0 6px;
+    font-size: clamp(2.4rem, 6vw, 3.5rem);
+    font-weight: 750;
+    line-height: 1.1;
+    letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums;
+}
+
+.alert-detail-value span {
+    font-size: 1.2rem;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: normal;
+}
+
+.alert-detail-value-missing {
+    font-size: 1.65rem;
+    line-height: 1.3;
+}
+
+.alert-detail-measured-at {
+    display: grid;
+    gap: 6px;
+    border-top: 1px solid var(--edge);
+    margin-top: 22px;
+    padding-top: 16px;
+}
+
+.alert-detail-measured-at span {
+    font-size: .85rem;
+    color: var(--muted);
+}
+
+.alert-detail-measured-at strong {
+    font-size: .95rem;
+}
+
+.alert-detail-facts {
+    margin: 0;
+    display: grid;
+    gap: 14px;
+}
+
+.alert-detail-facts div {
+    display: grid;
+    gap: 3px;
+}
+
+.alert-detail-facts dt {
+    font-weight: 500;
+    font-size: .85rem;
+    color: var(--muted);
+}
+
+.alert-detail-facts dd {
+    margin: 0;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.alert-detail-device-id {
+    font-size: .9rem;
+}
+
+.alert-detail-section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.alert-detail-limit-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.alert-detail-limit-grid div {
+    padding: 12px;
+    background: var(--surface-raised);
+    border-radius: 8px;
+    display: grid;
+    gap: 8px;
+}
+
+.alert-detail-limit-grid span {
+    font-size: .8rem;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.alert-detail-limit-grid strong {
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+}
+
+.alert-detail-range {
+    margin: 24px 8px 0;
+}
+
+.alert-detail-range-track {
+    position: relative;
+    height: 8px;
+    border-radius: 8px;
+    background: var(--edge);
+}
+
+.alert-detail-range-marker {
+    position: absolute;
+    top: 50%;
+    width: 15px;
+    height: 21px;
+    transform: translate(-50%, -50%);
+    border: 2px solid var(--text);
+    border-radius: 5px;
+    background: var(--surface);
+}
+
+.alert-detail-range-marker.is-outside {
+    border-color: var(--danger);
+    background: var(--danger);
+}
+
+.alert-detail-range-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 12px;
+    font-size: .85rem;
+}
+
+.alert-detail-range p {
+    font-size: .85rem;
+    margin: 10px 0 0;
+}
+
+@media (max-width: 640px) {
+    .alert-detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .alert-detail-limit-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .alert-detail-card {
+        padding: 16px;
+    }
+}

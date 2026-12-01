@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { describeAlert } from "../lib/measurement-alerts.js";
 import { Badge, PageIntro, Modal, SelectionBar } from "../components/Common.jsx";
 import { useMeasurementAlerts } from "../context/MeasurementAlertsContext.jsx";
 import { useDemo } from "../context/DemoContext.jsx";
-import { TYPES, fmt } from "../lib/domain.js";
+import { TYPES } from "../lib/domain.js";
+import AlertDetailContent from "../components/AlertDetailContent.jsx";
+import "../styles/alert-details.css";
 
 const stateLabels = { open: "Open", working: "In behandeling", resolved: "Afgehandeld" };
 function timeLabel(value) {
@@ -18,7 +22,24 @@ export default function Alerts() {
   const { alerts, loading, error, fetchedAt, refresh, update } = useMeasurementAlerts();
   const [filter, setFilter] = useState("active");
   const [selected, setSelected] = useState([]);
-  const [detailId, setDetailId] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const detailId = searchParams.get("melding");
+
+  function openDetails(id) {
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.set("melding", id);
+      return next;
+    });
+  }
+
+  function closeDetails() {
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.delete("melding");
+      return next;
+    }, { replace: true });
+  }
   const [message, setMessage] = useState("");
   const [saveError, setSaveError] = useState("");
 
@@ -26,6 +47,10 @@ export default function Alerts() {
     || (filter === "active" ? alert.state !== "resolved" : alert.state === "resolved")
   ).sort((a, b) => Date.parse(b.timestampUtc || 0) - Date.parse(a.timestampUtc || 0)), [alerts, filter]);
   const detail = alerts.find(alert => alert.id === detailId);
+  const explanation = detail ? describeAlert(detail) : null;
+  const zoneLimits = detail
+    ? settings.zones[detail.zoneName]?.limits?.[detail.measurementType]
+    : null;
   const visibleIds = items.map(alert => alert.id);
   const selectedIds = visibleIds.filter(id => selected.includes(id));
   const allChecked = visibleIds.length > 0 && selectedIds.length === visibleIds.length;
@@ -101,7 +126,12 @@ export default function Alerts() {
             event.target.checked ? [...new Set([...previous, alert.id])] : previous.filter(id => id !== alert.id)
           )} /></div>
         <div className="alert-body">
-          <h3>{alert.title} · {alert.sensorName}</h3>
+          <h3>
+            <button type="button" className="btn btn-choice text-start"
+              onClick={() => openDetails(alert.id)}>
+              {alert.title} · {alert.sensorName}
+            </button>
+          </h3>
           <p>{alert.description}</p>
           <p>{TYPES[alert.measurementType]?.label || alert.measurementType}
             {" · "}{alert.zoneName ? `Zone ${alert.zoneName}` : "Sensor nog niet aan een zone gekoppeld"}
@@ -113,7 +143,7 @@ export default function Alerts() {
           </div>
         </div>
         <div className="actions">
-          <button className="btn btn-choice btn-sm" type="button" onClick={() => setDetailId(alert.id)}>Details</button>
+          <button className="btn btn-choice btn-sm" type="button" onClick={() => openDetails(alert.id)}>Details</button>
           {alert.state === "open" && <button className="btn btn-choice btn-sm" type="button" disabled={loading || Boolean(error)}
             onClick={() => changeState([alert.id], "working")}>In behandeling</button>}
           <button className="btn btn-green btn-sm" type="button" disabled={loading || Boolean(error)}
@@ -124,25 +154,36 @@ export default function Alerts() {
       </article>)}
     </section>
 
-    {detail && <Modal title={detail.title} onClose={() => setDetailId(null)}>
+    {detailId && !detail && !loading && !error && (
+      <section className="panel" role="status">
+        <p>Deze waarschuwing staat niet meer in de laatste databasegegevens.</p>
+        <button className="btn btn-choice" type="button" onClick={closeDetails}>
+          Terug naar waarschuwingen
+        </button>
+      </section>
+    )}
+
+    {detail && <Modal title={detail.title} wide onClose={closeDetails}>
       <div className="modal-body">
-        <dl>
-          <dt>Sensor</dt><dd>{detail.sensorName} · {detail.deviceId}</dd>
-          <dt>Meettype</dt><dd>{TYPES[detail.measurementType]?.label || detail.measurementType}</dd>
-          <dt>Waarde</dt><dd>{detail.value === null ? "Geen meetgegevens" : `${fmt(detail.value, TYPES[detail.measurementType]?.decimals ?? 1)} ${detail.unit} (verouderd)`}</dd>
-          <dt>Eenheid</dt><dd>{detail.unit}</dd>
-          <dt>Zone</dt>
-          <dd>{detail.zoneName || "Sensor nog niet aan een zone gekoppeld"}</dd>
-          {greenhouseType(detail) && <>
-            <dt>Kastype van de zone</dt>
-            <dd>{greenhouseType(detail)}</dd>
-          </>}
-          <dt>Meetmoment</dt><dd>{timeLabel(detail.timestampUtc)}</dd>
-          <dt>Afhandelstatus</dt><dd>{stateLabels[detail.state]}</dd>
-        </dl>
-        <p>{detail.description}</p>
+        <AlertDetailContent
+          alert={detail}
+          explanation={explanation}
+          limits={zoneLimits}
+          greenhouseType={greenhouseType(detail)}
+          metricLabel={TYPES[detail.measurementType]?.label || detail.measurementType}
+          timeLabel={timeLabel}
+          stateLabel={stateLabels[detail.state]}
+        />
       </div>
-      <div className="modal-footer"><button className="btn btn-choice" type="button" onClick={() => setDetailId(null)}>Sluiten</button></div>
+      <div className="modal-footer">
+        <Link className="btn btn-green"
+          to={`/sensors?device=${encodeURIComponent(detail.deviceId)}&metric=${encodeURIComponent(detail.measurementType)}`}>
+          Bijbehorende sensorgegevens
+        </Link>
+        <button className="btn btn-choice" type="button" onClick={closeDetails}>
+          Terug naar waarschuwingen
+        </button>
+      </div>
     </Modal>}
   </main>;
 }
