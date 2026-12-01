@@ -59,8 +59,8 @@ export function MeasurementAlertsProvider({ children }) {
     }, [data.refreshInterval, loading, refresh]);
 
     const alerts = useMemo(
-        () => withHandling(buildMeasurementAlerts(readings), handling),
-        [readings, handling]
+        () => withHandling(buildMeasurementAlerts(readings, data.zones), handling),
+        [readings, handling, data.zones]
     );
 
     function update(ids, state) {

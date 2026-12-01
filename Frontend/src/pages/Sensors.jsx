@@ -323,7 +323,7 @@ export default function Sensors() {
                           <g key={device.id} className="api-sensor-pin">
                             <title>{`${device.name} · ${LIVE_STATUS[state].label}`}</title>
                             <circle cx={position.x} cy={position.y} r="18"
-                              fill={STATUS_COLORS[state]} stroke="white" strokeWidth="5"/>
+                              fill={STATUS_COLORS[state]} stroke="white" strokeWidth="5" />
                             <text x={position.x} y={position.y + 5} textAnchor="middle"
                               fill="white" fontSize="13" fontWeight="700">{index + 1}</text>
                           </g>
@@ -332,11 +332,11 @@ export default function Sensors() {
                     </svg>
                   </div>
                   <div className="sensor-map-legend" aria-label="Legenda sensorstatus">
-                    <span><i className="legend-dot legend-danger"/> Boven grenswaarde</span>
-                    <span><i className="legend-dot legend-warning"/> Waarschuwing</span>
-                    <span><i className="legend-dot legend-stale"/> Verouderd</span>
-                    <span><i className="legend-dot legend-good"/> Actueel / werkend</span>
-                    <span><i className="legend-dot legend-offline"/> Geen meting</span>
+                    <span><i className="legend-dot legend-danger" /> Boven grenswaarde</span>
+                    <span><i className="legend-dot legend-warning" /> Waarschuwing</span>
+                    <span><i className="legend-dot legend-stale" /> Verouderd</span>
+                    <span><i className="legend-dot legend-good" /> Actueel / werkend</span>
+                    <span><i className="legend-dot legend-offline" /> Geen meting</span>
                   </div>
                 </>
               ) : (
@@ -440,7 +440,7 @@ export default function Sensors() {
                           <td>{row.zoneName || "Niet toegewezen"}</td>
                           <td>{formatMeasurementTime(row.timestampUtc)}</td>
                           <td className="measurement-status-cell">
-                            <span className={`measurement-status-dot measurement-status-dot-${status}`} aria-hidden="true"/>
+                            <span className={`measurement-status-dot measurement-status-dot-${status}`} aria-hidden="true" />
                             <Badge type={statusInfo.badge}>{statusInfo.label}</Badge>
                           </td>
                         </tr>
@@ -453,7 +453,7 @@ export default function Sensors() {
           </section>
 
           <section className="panel mb-4" aria-labelledby="history-title">
-            <h2 id="history-title">Opgeslagen historie</h2>
+            <h2 id="history-title">Historisch zone-overzicht</h2>
             <div className="d-flex flex-wrap gap-3 align-items-end mb-3">
               <label htmlFor="history-device">
                 Meetpunt
@@ -494,7 +494,8 @@ export default function Sensors() {
               <p role="status">Geen opgeslagen meetgegevens in deze periode.</p>
             )}
             {!historyLoading && !historyError && visibleRows.length > 0 && (
-              <DatabaseChart rows={visibleRows} metric={metric} />
+              <DatabaseChart key={`${deviceId}-${metric}-${period}`} rows={visibleRows} metric={metric}
+                limits={localZone?.limits?.[metric]} />
             )}
           </section>
         </>
