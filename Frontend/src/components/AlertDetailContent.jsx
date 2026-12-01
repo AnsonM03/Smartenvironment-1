@@ -15,6 +15,7 @@ export default function AlertDetailContent({
 }) {
     const valid = isValue(alert.value);
     const stale = alert.level === "stale";
+    const rangeAlert = ["warning", "danger"].includes(alert.level);
     const minimum = limits?.[0];
     const maximum = limits?.[3];
     const hasRange = isValue(minimum) && isValue(maximum) && Number(minimum) < Number(maximum);
@@ -27,8 +28,8 @@ export default function AlertDetailContent({
 
     return <div className="alert-detail-content">
         <div className="alert-detail-status">
-            <span className={`status status-${stale ? "stale" : "offline"}`}>
-                {stale ? "Verouderde meting" : "Meetgegevens ontbreken"}
+            <span className={`status status-${stale ? "stale" : rangeAlert ? alert.level : "offline"}`}>
+                {stale ? "Verouderde meting" : rangeAlert ? (alert.level === "danger" ? "Buiten grenswaarde" : "Buiten streefgebied") : "Meetgegevens ontbreken"}
             </span>
             <span className={`status status-${alert.state === "resolved" ? "good" : "warning"}`}>
                 {stateLabel}
@@ -52,7 +53,7 @@ export default function AlertDetailContent({
                     {valid && <span>{alert.unit}</span>}
                 </p>
                 <p className="hint">
-                    {stale ? "Laatst bekende waarde · verouderd" : "Er is geen geldige waarde beschikbaar"}
+                    {stale ? "Laatst bekende waarde · verouderd" : valid ? "Opgeslagen meetwaarde" : "Er is geen geldige waarde beschikbaar"}
                 </p>
                 {!valid && <p className="hint">Eenheid: {alert.unit}</p>}
                 <div className="alert-detail-measured-at">

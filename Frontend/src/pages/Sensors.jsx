@@ -4,15 +4,25 @@ import useMeasurements from "../api/useMeasurements.js";
 import { fetchLatestMeasurements } from "../api/measurements.js";
 import { Badge, PageIntro } from "../components/Common.jsx";
 import DatabaseChart from "../components/DatabaseChart.jsx";
-import { fmt, TYPES } from "../lib/domain.js";
-import { getIsometricScene } from "../lib/isometric.js";
-import { resolveZoneScene } from "../lib/zone-scene.js";
 import { useDemo } from "../context/DemoContext.jsx";
+import { deviceMeasurementStatus, fmt, measurementStatus as getMeasurementStatus, TYPES } from "../lib/domain.js";
+import { getIsometricScene, projectSensorToIsometric } from "../lib/isometric.js";
+import { resolveZoneScene } from "../lib/zone-scene.js";
 
 const LIVE_STATUS = {
-  current: { label: "Actueel", badge: "good" },
+  good: { label: "Actueel", badge: "good" },
+  warning: { label: "Waarschuwing", badge: "warning" },
+  danger: { label: "Boven grenswaarde", badge: "danger" },
   stale: { label: "Verouderd", badge: "stale" },
-  missing: { label: "Geen meting", badge: "offline" },
+  offline: { label: "Geen meting", badge: "offline" },
+};
+
+const STATUS_COLORS = {
+  good: "var(--good)",
+  warning: "var(--warning)",
+  danger: "var(--danger)",
+  stale: "var(--muted)",
+  offline: "var(--muted)",
 };
 
 function formatMeasurementTime(timestampUtc) {
@@ -28,6 +38,13 @@ function hasMeasurement(value) {
   return typeof value === "number" && Number.isFinite(value);
 }
 
+function hasSensorPosition(device) {
+  return device.positionX != null
+    && device.positionY != null
+    && Number.isFinite(Number(device.positionX))
+    && Number.isFinite(Number(device.positionY));
+}
+
 export default function Sensors() {
   const [searchParams] = useSearchParams();
   const requestedDevice = searchParams.get("device");
@@ -36,6 +53,7 @@ export default function Sensors() {
     ? JSON.stringify([requestedDevice, requestedMetric]) : null;
   const [appliedRequest, setAppliedRequest] = useState(null);
   const { data: layoutData, setData: setLayoutData } = useDemo();
+  const { data } = useDemo();
   const {
     devices,
     zones,
@@ -95,6 +113,10 @@ export default function Sensors() {
   const unassignedCount = devices.filter(
     device => device.zoneId == null
   ).length;
+  const positionedDeviceCount = devices.filter(device =>
+    device.zoneId === selectedZone?.id
+    && hasSensorPosition(device)
+  ).length;
 
   const zoneDevices = useMemo(() => devices.filter(device =>
     withoutZone
@@ -120,8 +142,10 @@ export default function Sensors() {
   const zoneMeasurements = latestMeasurements.filter(
     row => zoneDeviceIds.has(row.deviceId)
   );
+  const localZone = data.zones[zoneLabel];
+  const statusForReading = row => getMeasurementStatus(row, localZone);
   const visibleMeasurements = zoneMeasurements.filter(
-    row => measurementStatus === "all" || row.status === measurementStatus
+    row => measurementStatus === "all" || statusForReading(row) === measurementStatus
   );
 
   // De dropdown en grafiek gebruiken altijd hetzelfde meetpunt.
@@ -183,7 +207,6 @@ export default function Sensors() {
       };
     });
   }
-
   function selectZone(id) {
     setSelectedZoneId(id);
     setMeasurementStatus("all");
@@ -283,21 +306,49 @@ export default function Sensors() {
                 </select>
               </label>
               {scene ? (
-                <div className="sensor-iso-view mb-3" role="region"
-                  aria-label={`Kasillustratie voor Zone ${zoneLabel}`}>
-                  <svg viewBox="0 0 1000 760" role="img"
-                    aria-label={`${scene.name} voor Zone ${zoneLabel}`}>
-                    <image href={scene.image} width="1000" height="760" />
-                  </svg>
-                </div>
+                <>
+                  <div className="sensor-iso-view mb-3" role="region"
+                    aria-label={`Kasillustratie met sensoren voor Zone ${zoneLabel}`}>
+                    <svg viewBox="0 0 1000 760" role="img"
+                      aria-label={`${scene.name} met statusbolletjes voor Zone ${zoneLabel}`}>
+                      <image href={scene.image} width="1000" height="760" />
+                      {zoneDevices.map((device, index) => {
+                        if (!hasSensorPosition(device)) return null;
+                        const x = Number(device.positionX);
+                        const y = Number(device.positionY);
+                        const position = projectSensorToIsometric({ x, y }, scene);
+                        const readings = zoneMeasurements.filter(row => row.deviceId === device.id);
+                        const state = deviceMeasurementStatus(readings, localZone);
+                        return (
+                          <g key={device.id} className="api-sensor-pin">
+                            <title>{`${device.name} · ${LIVE_STATUS[state].label}`}</title>
+                            <circle cx={position.x} cy={position.y} r="18"
+                              fill={STATUS_COLORS[state]} stroke="white" strokeWidth="5" />
+                            <text x={position.x} y={position.y + 5} textAnchor="middle"
+                              fill="white" fontSize="13" fontWeight="700">{index + 1}</text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+                  <div className="sensor-map-legend" aria-label="Legenda sensorstatus">
+                    <span><i className="legend-dot legend-danger" /> Boven grenswaarde</span>
+                    <span><i className="legend-dot legend-warning" /> Waarschuwing</span>
+                    <span><i className="legend-dot legend-stale" /> Verouderd</span>
+                    <span><i className="legend-dot legend-good" /> Actueel / werkend</span>
+                    <span><i className="legend-dot legend-offline" /> Geen meting</span>
+                  </div>
+                </>
               ) : (
                 <p className="sensor-iso-placeholder" role="status">
                   Voor deze zone is nog geen kasillustratie ingesteld.
                 </p>
               )}
               <p className="hint">
-                De illustratie is een schematische weergave.
-                Sensorlocaties moeten nog worden gekoppeld.
+                De illustratie is een schematische weergave.{" "}
+                {zoneDevices.some(device => !Object.hasOwn(device, "positionX") || !Object.hasOwn(device, "positionY"))
+                  ? "De backend geeft geen sensorposities terug. Werk de backend bij en voer de database-migratie uit."
+                  : `${positionedDeviceCount} van ${zoneDevices.length} meetpunten staan op de kaart.${positionedDeviceCount < zoneDevices.length ? " Koppel de overige meetpunten via Instellingen." : ""}`}
               </p>
             </section>
           )}
@@ -364,7 +415,8 @@ export default function Sensors() {
                   </thead>
                   <tbody>
                     {visibleMeasurements.map(row => {
-                      const statusInfo = LIVE_STATUS[row.status] || LIVE_STATUS.missing;
+                      const status = statusForReading(row);
+                      const statusInfo = LIVE_STATUS[status] || LIVE_STATUS.offline;
                       const metricInfo = TYPES[row.measurementType];
                       return (
                         <tr key={`${row.deviceId}-${row.measurementType}`}>
@@ -377,7 +429,7 @@ export default function Sensors() {
                             {hasMeasurement(row.value) ? (
                               <>
                                 {fmt(row.value, metricInfo?.decimals ?? 1)}
-                                {row.status === "stale" && (
+                                {status === "stale" && (
                                   <span className="d-block hint">Verouderde meting</span>
                                 )}
                               </>
@@ -387,7 +439,10 @@ export default function Sensors() {
                           <td>{row.greenhouseName || "Niet toegewezen"}</td>
                           <td>{row.zoneName || "Niet toegewezen"}</td>
                           <td>{formatMeasurementTime(row.timestampUtc)}</td>
-                          <td><Badge type={statusInfo.badge}>{statusInfo.label}</Badge></td>
+                          <td className="measurement-status-cell">
+                            <span className={`measurement-status-dot measurement-status-dot-${status}`} aria-hidden="true" />
+                            <Badge type={statusInfo.badge}>{statusInfo.label}</Badge>
+                          </td>
                         </tr>
                       );
                     })}
@@ -398,7 +453,7 @@ export default function Sensors() {
           </section>
 
           <section className="panel mb-4" aria-labelledby="history-title">
-            <h2 id="history-title">Opgeslagen historie</h2>
+            <h2 id="history-title">Historisch zone-overzicht</h2>
             <div className="d-flex flex-wrap gap-3 align-items-end mb-3">
               <label htmlFor="history-device">
                 Meetpunt
@@ -439,7 +494,8 @@ export default function Sensors() {
               <p role="status">Geen opgeslagen meetgegevens in deze periode.</p>
             )}
             {!historyLoading && !historyError && visibleRows.length > 0 && (
-              <DatabaseChart rows={visibleRows} metric={metric} />
+              <DatabaseChart key={`${deviceId}-${metric}-${period}`} rows={visibleRows} metric={metric}
+                limits={localZone?.limits?.[metric]} />
             )}
           </section>
         </>

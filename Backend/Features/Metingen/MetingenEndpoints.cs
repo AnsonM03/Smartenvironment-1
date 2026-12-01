@@ -25,7 +25,9 @@ namespace Backend.Features.Metingen
                     {
                         device.Id,
                         device.Name,
-                        device.ZoneId
+                        device.ZoneId,
+                        device.PositionX,
+                        device.PositionY
                     })
                     .ToListAsync(cancellationToken);
 
@@ -45,7 +47,7 @@ namespace Backend.Features.Metingen
             // De laatste 100 opgeslagen metingen ophalen.
 
 
-            // Configuratie voor het koppelen van externe API-devices aan kaszones.
+            // Configuratie voor externe API-devices en hun sensorposities.
             group.MapGet("/configuratie", async (
                 SmartEnvironmentDbContext db,
                 IUrbanServices urbanServices,
@@ -88,7 +90,7 @@ namespace Backend.Features.Metingen
                         statusCode: 502);
                 }
 
-                // Zorg dat elk device direct beschikbaar is voor zonekoppeling,
+                // Zorg dat elk device direct beschikbaar is voor configuratie,
                 // ook wanneer de achtergrondpoller nog niet heeft gedraaid.
                 foreach (var item in catalog.Devices)
                 {
@@ -113,7 +115,8 @@ namespace Backend.Features.Metingen
                 var devices = await db.Devices.AsNoTracking()
                     .OrderBy(device => device.Name)
                     .Select(device => new ApiDeviceDto(device.Id, device.Name, device.ZoneId,
-                        device.ZoneId == null ? null : db.Zones.Where(zone => zone.Id == device.ZoneId).Select(zone => zone.Name).FirstOrDefault()))
+                        device.ZoneId == null ? null : db.Zones.Where(zone => zone.Id == device.ZoneId).Select(zone => zone.Name).FirstOrDefault(),
+                        device.PositionX, device.PositionY))
                     .ToListAsync(cancellationToken);
                 return Results.Ok(new DeviceConfigurationDto(zones, devices));
             });
@@ -131,12 +134,19 @@ namespace Backend.Features.Metingen
                 if (string.IsNullOrWhiteSpace(zoneName))
                 {
                     device.ZoneId = null;
+                    device.PositionX = null;
+                    device.PositionY = null;
                     await db.SaveChangesAsync(cancellationToken);
                     return Results.NoContent();
                 }
 
                 if (zoneName.Length > 80)
                     return Results.BadRequest(new { message = "De zonenaam mag maximaal 80 tekens bevatten." });
+                if (!request.PositionX.HasValue || !request.PositionY.HasValue
+                    || !double.IsFinite(request.PositionX.Value) || !double.IsFinite(request.PositionY.Value)
+                    || request.PositionX.Value < 0 || request.PositionX.Value > 100
+                    || request.PositionY.Value < 0 || request.PositionY.Value > 100)
+                    return Results.BadRequest(new { message = "Vul een geldige sensorpositie tussen 0 en 100% in." });
 
                 var zone = await db.Zones.SingleOrDefaultAsync(item => item.Name == zoneName, cancellationToken);
                 if (zone is null)
@@ -146,15 +156,30 @@ namespace Backend.Features.Metingen
                     await db.SaveChangesAsync(cancellationToken);
                 }
 
-                var zoneAlreadyHasDevice = await db.Devices.AnyAsync(
-                    other => other.Id != deviceId && other.ZoneId == zone.Id,
-                    cancellationToken);
-                if (zoneAlreadyHasDevice)
-                    return Results.Conflict(new { message = $"Zone {zoneName} heeft al een API-sensor gekoppeld." });
-
                 device.ZoneId = zone.Id;
+                device.PositionX = request.PositionX.Value;
+                device.PositionY = request.PositionY.Value;
                 await db.SaveChangesAsync(cancellationToken);
-                return Results.Ok(new ApiDeviceDto(device.Id, device.Name, device.ZoneId, zone.Name));
+                return Results.Ok(new ApiDeviceDto(
+                    device.Id, device.Name, device.ZoneId, zone.Name,
+                    device.PositionX, device.PositionY));
+            });
+
+            group.MapDelete("/zones/{zoneName}", async (
+                string zoneName,
+                SmartEnvironmentDbContext db,
+                CancellationToken cancellationToken) =>
+            {
+                var zone = await db.Zones.SingleOrDefaultAsync(
+                    item => item.Name == zoneName, cancellationToken);
+                if (zone is null) return Results.NoContent();
+
+                if (await db.Devices.AnyAsync(device => device.ZoneId == zone.Id, cancellationToken))
+                    return Results.Conflict(new { message = $"Zone {zoneName} heeft nog gekoppelde API-meetpunten." });
+
+                db.Zones.Remove(zone);
+                await db.SaveChangesAsync(cancellationToken);
+                return Results.NoContent();
             });
 
 
@@ -306,9 +331,12 @@ namespace Backend.Features.Metingen
 namespace Backend.Features.Metingen
 {
     public sealed record ZoneDeviceDto(int Id, string Name, string? GreenhouseName);
-    public sealed record ApiDeviceDto(string Id, string Name, int? ZoneId, string? ZoneName);
+    public sealed record ApiDeviceDto(
+        string Id, string Name, int? ZoneId, string? ZoneName,
+        double? PositionX, double? PositionY);
     public sealed record DeviceConfigurationDto(IReadOnlyList<ZoneDeviceDto> Zones, IReadOnlyList<ApiDeviceDto> Devices);
-    public sealed record AssignDeviceZoneRequest(string? ZoneName);
+    public sealed record AssignDeviceZoneRequest(
+        string? ZoneName, double? PositionX, double? PositionY);
     public sealed record DeviceCatalog(int Count, IReadOnlyList<DeviceCatalogItem>? Devices);
     public sealed record DeviceCatalogItem(string? DeviceId, string? DeviceName);
 }

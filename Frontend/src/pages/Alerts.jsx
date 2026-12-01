@@ -91,7 +91,7 @@ export default function Alerts() {
         </button>
       </div>
       <p className="hint mt-3 mb-0">
-        Gebaseerd op ontbrekende en verouderde metingen uit Azure SQL.
+        Gebaseerd op metingen uit Azure SQL en de ingestelde zonegrenzen.
         Afhandelstatussen worden alleen in deze browser opgeslagen.
       </p>
       {fetchedAt && <p className="hint mb-0">Laatst opgehaald: {timeLabel(fetchedAt)}</p>}
@@ -116,7 +116,7 @@ export default function Alerts() {
     <section className="panel alerts-panel" aria-live="polite">
       {!loading && !error && !items.length && <p className="hint mb-0">
         {alerts.length === 0
-          ? "Geen ontbrekende of verouderde meetgegevens gemeld door de backend."
+          ? "Geen ontbrekende, verouderde of afwijkende meetgegevens gevonden."
           : "Geen meldingen in deze categorie."}
       </p>}
       {items.map(alert => <article key={alert.id} className={`warning-card severity-${alert.level}`}>
@@ -137,7 +137,7 @@ export default function Alerts() {
             {" · "}{alert.zoneName ? `Zone ${alert.zoneName}` : "Sensor nog niet aan een zone gekoppeld"}
             {greenhouseType(alert) && <>{" · "}{greenhouseType(alert)}</>}</p>
           <div className="d-flex flex-wrap gap-2 align-items-center">
-            <Badge type={alert.level}>{alert.level === "stale" ? "Verouderd" : "Geen meetgegevens"}</Badge>
+            <Badge type={alert.level}>{alert.level === "stale" ? "Verouderd" : alert.level === "danger" ? "Buiten grenswaarde" : alert.level === "warning" ? "Buiten streefgebied" : "Geen meetgegevens"}</Badge>
             <Badge type={alert.state === "resolved" ? "good" : "warning"}>{stateLabels[alert.state]}</Badge>
             <small className="hint">Meetmoment: {timeLabel(alert.timestampUtc)}</small>
           </div>
