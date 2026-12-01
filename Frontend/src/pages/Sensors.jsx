@@ -207,17 +207,6 @@ export default function Sensors() {
       };
     });
   }
-  const greenhouseName = zoneMeasurements.find(
-    row => row.greenhouseName
-  )?.greenhouseName;
-  const databaseScene = getIsometricScene({
-    mapImage: localZone?.mapImage,
-    greenhouse: localZone?.greenhouse || selectedZone?.greenhouseName || greenhouseName,
-  });
-  const scene = databaseScene || getIsometricScene({
-    greenhouse: mapChoices[selectedZoneId],
-  });
-
   function selectZone(id) {
     setSelectedZoneId(id);
     setMeasurementStatus("all");
