@@ -430,8 +430,16 @@ p { max-width: 78ch; }
 .legend-good { color: var(--good); background: var(--good); }
 .legend-warning { color: var(--warning); background: var(--warning); }
 .legend-danger { color: var(--danger); background: var(--danger); }
-.legend-stale, .legend-offline { color: var(--muted); }
+.legend-stale { color: var(--muted); background: var(--muted); }
+.legend-offline { color: var(--muted); }
 .legend-offline { border-style: dashed; }
+.measurement-status-cell { white-space: nowrap; }
+.measurement-status-dot { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; vertical-align: 1px; }
+.measurement-status-dot-good { background: var(--good); }
+.measurement-status-dot-warning { background: var(--warning); }
+.measurement-status-dot-danger { background: var(--danger); }
+.measurement-status-dot-stale, .measurement-status-dot-offline { background: var(--muted); }
+.api-sensor-pin { pointer-events: none; }
 .sensor-location-list { display: grid; gap: 12px; margin-bottom: 18px; }
 .sensor-location-row {
   display: grid;

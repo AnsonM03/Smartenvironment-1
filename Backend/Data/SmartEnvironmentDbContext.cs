@@ -48,6 +48,8 @@ public sealed class Device
     public required string Id { get; set; }
     public required string Name { get; set; }
     public int? ZoneId { get; set; }
+    public double? PositionX { get; set; }
+    public double? PositionY { get; set; }
 }
 
 public sealed class Meting

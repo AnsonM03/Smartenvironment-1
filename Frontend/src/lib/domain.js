@@ -16,6 +16,21 @@ export function sensorStatus(sensor, zones, now = Date.now()) {
   if (sensor.value < goodLow || sensor.value > goodHigh) return "warning";
   return "good";
 }
+export function measurementStatus(reading, zone, now = Date.now()) {
+  if (!reading || reading.status === "missing" || reading.value == null) return "offline";
+  if (reading.status === "stale" || now - Date.parse(reading.timestampUtc) > STALE_AFTER_MS) return "stale";
+  const limits = zone?.limits?.[reading.measurementType];
+  if (!limits) return "good";
+  const [dangerLow, goodLow, goodHigh, dangerHigh] = limits;
+  if (reading.value < dangerLow || reading.value > dangerHigh) return "danger";
+  if (reading.value < goodLow || reading.value > goodHigh) return "warning";
+  return "good";
+}
+export function deviceMeasurementStatus(readings, zone, now = Date.now()) {
+  if (!readings.length) return "offline";
+  const states = readings.map(reading => measurementStatus(reading, zone, now));
+  return ["danger", "warning", "stale", "offline", "good"].find(state => states.includes(state));
+}
 export function newAlerts(data) {
   const added = [];
   data.sensors.forEach(sensor => {

@@ -82,8 +82,12 @@ Alle routes hieronder gebruiken http://localhost:5000 als basisadres.
 | GET | /api/devices/{deviceId}/latest | Laatste meting van een meetpunt ophalen |
 | GET | /api/devices/{deviceId}/telemetry?limit=100 | Historische metingen ophalen |
 | GET | /api/metingen/actueel | Laatste opgeslagen metingen van alle devices ophalen |
-| GET | /api/metingen/configuratie | Actuele GET /devices-catalogus ophalen en combineren met opgeslagen zonekoppelingen |
+| GET | /api/metingen/configuratie | Actuele GET /devices-catalogus ophalen en combineren met sensorposities en zonekoppelingen |
+| PUT | /api/metingen/devices/{deviceId}/zone | Meetpunt aan zone, meettype en kaartpositie koppelen; lege `zoneName` maakt de koppeling ongedaan |
+| DELETE | /api/metingen/zones/{zoneName} | Lege zone verwijderen na het loskoppelen van meetpunten |
 | GET | /api/metingen/{deviceId} | Opgeslagen metingen uit de database ophalen |
+
+Een sensorpositie wordt opgeslagen als `positionX` en `positionY` (0–100%). Eén API-meetpunt bevat alle meettypen; meerdere meetpunten mogen aan dezelfde zone gekoppeld zijn. Voer de EF-migraties uit na deze databasewijziging.
 
 ### Meetpunten
 
