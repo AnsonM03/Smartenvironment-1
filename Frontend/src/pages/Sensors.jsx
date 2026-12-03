@@ -167,15 +167,26 @@ export default function Sensors() {
     device => device.id === deviceId
   );
   const validRows = selectedDevice ? rows : [];
-  const visibleRows = validRows.filter(row =>
-    period === "loaded"
-    || Date.parse(row.timestampUtc) >=
-    Date.now() - Number(period) * 60 * 60 * 1000
-  );
+  const visibleRows = [...validRows]
+    .filter(row =>
+      period === "loaded"
+      || Date.parse(row.timestampUtc) >=
+      Date.now() - Number(period) * 60 * 60 * 1000
+    )
+    .sort((a, b) =>
+      Date.parse(a.timestampUtc) - Date.parse(b.timestampUtc)
+    );
+
+  // Toon bij de standaardperiode alleen de laatste 50 metingen.
+  if (period === "loaded") {
+    visibleRows.splice(0, Math.max(0, visibleRows.length - 50));
+  }
+
   const periodLabel = period === "loaded"
-    ? "Laatste 100 opgeslagen metingen"
+    ? "Laatste 50 opgeslagen metingen"
     : `Laatste ${period} uur`;
-    const sortedValidRows = useMemo(
+
+  const sortedValidRows = useMemo(
     () => [...validRows]
       .filter(row => Number.isFinite(Date.parse(row.timestampUtc)))
       .sort((a, b) => Date.parse(a.timestampUtc) - Date.parse(b.timestampUtc)),
@@ -192,9 +203,9 @@ export default function Sensors() {
   if (period === "custom") {
     const customFiltered = appliedRange
       ? sortedValidRows.filter(row => {
-          const time = Date.parse(row.timestampUtc);
-          return time >= appliedRange.start && time <= appliedRange.end;
-        })
+        const time = Date.parse(row.timestampUtc);
+        return time >= appliedRange.start && time <= appliedRange.end;
+      })
       : [];
     visibleRows.splice(0, visibleRows.length, ...customFiltered);
   }
@@ -654,7 +665,7 @@ export default function Sensors() {
                 Periode
                 <select id="history-period" className="form-select" value={period}
                   onChange={event => setPeriod(event.target.value)}>
-                  <option value="loaded">Laatste 100 opgeslagen metingen</option>
+                  <option value="loaded">Laatste 50 opgeslagen metingen</option>
                   <option value="24">Laatste 24 uur</option>
                   <option value="168">Laatste 7 dagen</option>
                   <option value="custom">Aangepast</option>
@@ -685,7 +696,7 @@ export default function Sensors() {
             </div>
             <p>{selectedDevice?.name || "Geen meetpunt geselecteerd"}
               {" · "}{zoneLabel}{" · "}{periodLabel}{" · "}{TYPES[metric].unit}</p>
-            <p className="hint">Bron: Azure SQL. De periodekeuze filtert maximaal 100 opgehaalde metingen.</p>
+            <p className="hint">Bron: Azure SQL. De periodekeuze filtert maximaal 50 opgehaalde metingen.</p>
             {historyLoading && <p role="status">Historie laden…</p>}
             {historyError && <p className="alert alert-danger" role="alert">{historyError}</p>}
             {!historyLoading && !historyError && !visibleRows.length && (
