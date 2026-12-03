@@ -87,7 +87,16 @@ namespace Backend.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CropName")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("GreenhouseName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LimitsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MapImage")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Name")

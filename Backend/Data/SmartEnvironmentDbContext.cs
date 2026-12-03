@@ -41,6 +41,9 @@ public sealed class Zone
     public int Id { get; set; }
     public required string Name { get; set; }
     public string? GreenhouseName { get; set; }
+    public string? CropName { get; set; }
+    public string? MapImage { get; set; }
+    public string? LimitsJson { get; set; }
 }
 
 public sealed class Device
