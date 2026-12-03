@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { apiRequest } from "../api/client.js";
 import useMeasurements from "../api/useMeasurements.js";
 import { fetchLatestMeasurements } from "../api/measurements.js";
 import { Badge, PageIntro } from "../components/Common.jsx";
@@ -52,8 +53,8 @@ export default function Sensors() {
   const requestKey = requestedDevice
     ? JSON.stringify([requestedDevice, requestedMetric]) : null;
   const [appliedRequest, setAppliedRequest] = useState(null);
-  const { data: layoutData, setData: setLayoutData } = useDemo();
-  const { data } = useDemo();
+  const { data: layoutData, setData: setLayoutData, notify } = useDemo();
+  const data = layoutData;
   const {
     devices,
     zones,
@@ -339,39 +340,47 @@ export default function Sensors() {
     return resolveZoneScene(
       zone,
       layoutData.zones,
-      layoutData.zoneMapPreferences,
+      {},
       latestMeasurements
     );
   }
 
   const scene = sceneForZone(selectedZone);
 
-  function saveMapIllustration(illustration) {
+  async function saveMapIllustration(illustration) {
     const chosenScene = getIsometricScene({ greenhouse: illustration });
     if (!selectedZone || !chosenScene) return;
+    const zone = data.zones[selectedZone.name];
+    if (!zone) return notify("De zone-instellingen zijn nog niet uit de database geladen.");
 
-    setLayoutData(previous => {
-      if (Object.hasOwn(previous.zones, selectedZone.name)) {
-        return {
-          ...previous,
-          zones: {
-            ...previous.zones,
-            [selectedZone.name]: {
-              ...previous.zones[selectedZone.name],
-              mapImage: chosenScene.image,
-            },
-          },
-        };
-      }
-
-      return {
-        ...previous,
-        zoneMapPreferences: {
-          ...previous.zoneMapPreferences,
-          [selectedZone.id]: { mapImage: chosenScene.image },
+    try {
+      const savedZone = await apiRequest(`/metingen/zones/${encodeURIComponent(selectedZone.name)}`, {
+        method: "PUT",
+        body: {
+          greenhouseName: illustration,
+          cropName: zone.crop,
+          mapImage: chosenScene.image,
+          limits: zone.limits,
         },
-      };
-    });
+      });
+      setLayoutData(previous => ({
+        ...previous,
+        zones: {
+          ...previous.zones,
+          [selectedZone.name]: {
+            id: savedZone.id,
+            name: savedZone.name,
+            greenhouse: savedZone.greenhouseName || "",
+            crop: savedZone.cropName || "",
+            mapImage: savedZone.mapImage || "",
+            limits: savedZone.limits || {},
+          },
+        },
+      }));
+      notify(`Kasplattegrond van Zone ${selectedZone.name} opgeslagen voor alle gebruikers.`);
+    } catch (error) {
+      notify(`Kasplattegrond kon niet worden opgeslagen: ${error.message}`);
+    }
   }
   function selectZone(id) {
     setSelectedZoneId(id);

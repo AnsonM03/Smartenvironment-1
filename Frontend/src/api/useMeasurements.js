@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useDemo } from "../context/DemoContext.jsx";
 
 async function getJson(path, signal) {
     const response = await fetch(path, { signal });
@@ -11,10 +12,8 @@ async function getJson(path, signal) {
 }
 
 export default function useMeasurements() {
-    const [catalog, setCatalog] = useState({
-        devices: [],
-        zones: [],
-    });
+    const { data: sharedData } = useDemo();
+    const [catalog, setCatalog] = useState({ devices: [] });
 
     const [deviceId, setDeviceId] = useState("");
     const [result, setResult] = useState(null);
@@ -36,7 +35,7 @@ export default function useMeasurements() {
             .then(data => {
                 if (controller.signal.aborted) return;
 
-                setCatalog(data);
+                setCatalog({ devices: data.devices });
 
                 setDeviceId(current =>
                     data.devices.some(device => device.id === current)
@@ -103,7 +102,7 @@ export default function useMeasurements() {
 
     return {
         devices: catalog.devices,
-        zones: catalog.zones,
+        zones: Object.values(sharedData.zones),
         deviceId,
         setDeviceId,
         rows: current?.rows ?? [],
