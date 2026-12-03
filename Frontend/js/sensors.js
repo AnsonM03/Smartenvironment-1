@@ -190,6 +190,133 @@ function renderSensorMap(zone) {
 }
 
 // ========================================
+// ZONE VERWIJDEREN
+// ========================================
+
+let zoneDeleteMode = false;
+let pendingDeleteZone = null;
+
+function setZoneDeleteMode(enabled) {
+  zoneDeleteMode = enabled;
+
+  const button = $("zone-delete-toggle");
+  if (!button) return;
+
+  button.textContent = zoneDeleteMode
+    ? "Annuleren"
+    : "Zone verwijderen";
+
+  button.classList.toggle("btn-danger", zoneDeleteMode);
+  button.classList.toggle("btn-outline-danger", !zoneDeleteMode);
+
+  button.setAttribute("aria-pressed", String(zoneDeleteMode));
+
+  renderZoneCards();
+}
+
+function deleteZone(zone) {
+  if (!canEditSensors(store.role)) {
+    notify("Je hebt geen rechten om zones te verwijderen.");
+    return;
+  }
+
+  if (!Object.hasOwn(store.zones, zone)) return;
+
+  if (Object.keys(store.zones).length <= 1) {
+    notify("Je kunt de laatste overgebleven zone niet verwijderen.");
+    return;
+  }
+
+  const sensorCount = store.sensors.filter(
+    sensor => sensor.zone === zone
+  ).length;
+
+  pendingDeleteZone = zone;
+
+  $("delete-zone-message").textContent =
+    `Weet je zeker dat je Zone ${zone} wilt verwijderen? ` +
+    `Ook de ${sensorCount} bijbehorende sensor(en), historische gegevens ` +
+    `en waarschuwingen worden verwijderd.`;
+
+  const modalElement = $("delete-zone-modal");
+  const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+  modal.show();
+}
+
+function confirmDeleteZone() {
+  const zone = pendingDeleteZone;
+
+  if (!zone || !Object.hasOwn(store.zones, zone)) return;
+
+  if (Object.keys(store.zones).length <= 1) {
+    notify("Je kunt de laatste overgebleven zone niet verwijderen.");
+    return;
+  }
+
+  // Zone verwijderen.
+  delete store.zones[zone];
+
+  // Bijbehorende sensoren verwijderen.
+  store.sensors = store.sensors.filter(
+    sensor => sensor.zone !== zone
+  );
+
+  // Bijbehorende waarschuwingen verwijderen.
+  store.alerts = store.alerts.filter(
+    alert => alert.zone !== zone
+  );
+
+  // Historische gegevens van de zone verwijderen.
+  delete store.historyByZone[zone];
+
+  // Historische gegevens opnieuw opbouwen.
+  rebuildAggregateHistory();
+
+  // Selectie en interface herstellen.
+  pendingDeleteZone = null;
+  $("zone-filter").value = "all";
+
+  setZoneDeleteMode(false);
+
+  persist();
+  fillZoneFilter();
+  renderZoneCards();
+  render();
+
+  notify(`Zone ${zone} is succesvol verwijderd.`);
+}
+
+function rebuildAggregateHistory() {
+  Object.keys(TYPES).forEach(type => {
+    const grouped = new Map();
+
+    Object.values(store.historyByZone).forEach(zoneHistory => {
+      (zoneHistory?.[type] || []).forEach(point => {
+        if (!grouped.has(point.time)) {
+          grouped.set(point.time, []);
+        }
+
+        grouped.get(point.time).push(point.value);
+      });
+    });
+
+    store.history[type] = [...grouped.entries()]
+      .map(([time, values]) => ({
+        time,
+        value: Number(
+          (
+            values.reduce((sum, value) => sum + value, 0) /
+            values.length
+          ).toFixed(TYPES[type].decimals)
+        )
+      }))
+      .sort((a, b) => new Date(a.time) - new Date(b.time))
+      .slice(-48);
+  });
+}
+
+// ========================================
 // ZONEKAARTEN AANMAKEN
 // ========================================
 
@@ -209,13 +336,19 @@ function renderZoneCards() {
 
     button.type = "button";
     button.className = "zone-card";
+
+    if (zoneDeleteMode) {
+      button.classList.add("zone-card-delete-mode");
+    }
     button.dataset.zone = zone;
 
     button.setAttribute("aria-controls", "zone-data-section");
     button.setAttribute("aria-pressed", "false");
     button.setAttribute(
       "aria-label",
-      `Bekijk sensordata van Zone ${zone}`
+      zoneDeleteMode
+        ? `Verwijder Zone ${zone}`
+        : `Bekijk sensordata van Zone ${zone}`
     );
 
     // AFBEELDING
@@ -259,9 +392,11 @@ function renderZoneCards() {
 
     const subtitle = document.createElement("span");
     subtitle.className = "zone-card-subtitle";
-    subtitle.textContent = info.crop
-      ? `Gewas: ${info.crop}`
-      : "Bekijk de sensordata";
+    subtitle.textContent = zoneDeleteMode
+      ? "Klik om deze zone te verwijderen"
+      : info.crop
+        ? `Gewas: ${info.crop}`
+        : "Bekijk de sensordata";
 
     const arrow = document.createElement("span");
     arrow.className = "zone-card-arrow";
@@ -274,6 +409,11 @@ function renderZoneCards() {
     // ZONE OPENEN WANNEER JE EROP KLIKT
 
     button.addEventListener("click", () => {
+      if (zoneDeleteMode) {
+        deleteZone(zone);
+        return;
+      }
+
       selectZone(zone, true);
     });
 
@@ -1812,6 +1952,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Zonekaarten aanmaken.
   renderZoneCards();
+
+  // Zone verwijderen in- en uitschakelen.
+  $("zone-delete-toggle").addEventListener("click", () => {
+    if (!canEditSensors(store.role)) {
+      notify("Je hebt geen rechten om zones te verwijderen.");
+      return;
+    }
+
+    setZoneDeleteMode(!zoneDeleteMode);
+  });
 
   const params = new URLSearchParams(location.search);
 
