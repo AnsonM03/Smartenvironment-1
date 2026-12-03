@@ -2,6 +2,7 @@ using Backend.Data;
 using Microsoft.EntityFrameworkCore;
 using Backend.Features.UrbanSense;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace Backend.Features.Metingen
 {
@@ -31,15 +32,11 @@ namespace Backend.Features.Metingen
                     })
                     .ToListAsync(cancellationToken);
 
-                var zones = await db.Zones
+                var zoneEntities = await db.Zones
                     .AsNoTracking()
                     .OrderBy(zone => zone.Id)
-                    .Select(zone => new
-                    {
-                        zone.Id,
-                        zone.Name
-                    })
                     .ToListAsync(cancellationToken);
+                var zones = zoneEntities.Select(ToZoneDeviceDto).ToList();
 
                 return Results.Ok(new { devices, zones });
             });
@@ -110,15 +107,15 @@ namespace Backend.Features.Metingen
 
                 var zones = await db.Zones.AsNoTracking()
                     .OrderBy(zone => zone.Name)
-                    .Select(zone => new ZoneDeviceDto(zone.Id, zone.Name, zone.GreenhouseName))
                     .ToListAsync(cancellationToken);
+                var zoneDtos = zones.Select(ToZoneDeviceDto).ToList();
                 var devices = await db.Devices.AsNoTracking()
                     .OrderBy(device => device.Name)
                     .Select(device => new ApiDeviceDto(device.Id, device.Name, device.ZoneId,
                         device.ZoneId == null ? null : db.Zones.Where(zone => zone.Id == device.ZoneId).Select(zone => zone.Name).FirstOrDefault(),
                         device.PositionX, device.PositionY))
                     .ToListAsync(cancellationToken);
-                return Results.Ok(new DeviceConfigurationDto(zones, devices));
+                return Results.Ok(new DeviceConfigurationDto(zoneDtos, devices));
             });
 
             group.MapPut("/devices/{deviceId}/zone", async (
@@ -163,6 +160,42 @@ namespace Backend.Features.Metingen
                 return Results.Ok(new ApiDeviceDto(
                     device.Id, device.Name, device.ZoneId, zone.Name,
                     device.PositionX, device.PositionY));
+            });
+
+            group.MapPut("/zones/{zoneName}", async (
+                string zoneName,
+                UpdateZoneRequest request,
+                SmartEnvironmentDbContext db,
+                CancellationToken cancellationToken) =>
+            {
+                var name = zoneName.Trim();
+                if (string.IsNullOrWhiteSpace(name) || name.Length > 80)
+                    return Results.BadRequest(new { message = "De zonenaam moet 1 tot 80 tekens bevatten." });
+                if (string.IsNullOrWhiteSpace(request.GreenhouseName)
+                    || request.GreenhouseName.Length > 80
+                    || string.IsNullOrWhiteSpace(request.CropName)
+                    || request.CropName.Length > 80)
+                    return Results.BadRequest(new { message = "Vul een geldig type kas en gewas in (maximaal 80 tekens)." });
+                if (request.MapImage is not ("/img/glazen-kas-isometrisch.svg" or "/img/foliekas-isometrisch.svg"))
+                    return Results.BadRequest(new { message = "Selecteer een geldige kasplattegrond." });
+                if (!IsValidLimits(request.Limits))
+                    return Results.BadRequest(new { message = "Vul voor temperatuur, luchtvochtigheid en luchtdruk vier oplopende, geldige grenswaarden in." });
+
+                var zone = await db.Zones.SingleOrDefaultAsync(
+                    item => item.Name == name, cancellationToken);
+                if (zone is null)
+                {
+                    zone = new Zone { Name = name };
+                    db.Zones.Add(zone);
+                }
+
+                zone.GreenhouseName = request.GreenhouseName.Trim();
+                zone.CropName = request.CropName.Trim();
+                zone.MapImage = request.MapImage;
+                zone.LimitsJson = JsonSerializer.Serialize(request.Limits);
+
+                await db.SaveChangesAsync(cancellationToken);
+                return Results.Ok(ToZoneDeviceDto(zone));
             });
 
             group.MapDelete("/zones/{zoneName}", async (
@@ -325,18 +358,60 @@ namespace Backend.Features.Metingen
             string DeviceName,
             string? ZoneName,
             string? GreenhouseName);
+        private static ZoneDeviceDto ToZoneDeviceDto(Zone zone)
+        {
+            var limits = string.IsNullOrWhiteSpace(zone.LimitsJson)
+                ? new Dictionary<string, double[]>()
+                : JsonSerializer.Deserialize<Dictionary<string, double[]>>(zone.LimitsJson)
+                    ?? new Dictionary<string, double[]>();
+
+            return new ZoneDeviceDto(
+                zone.Id, zone.Name, zone.GreenhouseName, zone.CropName, zone.MapImage, limits);
+        }
+
+        private static bool IsValidLimits(Dictionary<string, double[]>? limits)
+        {
+            var expectedTypes = new[] { "temperature", "humidity", "pressure" };
+            if (limits is null || limits.Count != expectedTypes.Length) return false;
+
+            foreach (var type in expectedTypes)
+            {
+                if (!limits.TryGetValue(type, out var values)
+                    || values.Length != 4
+                    || values.Any(value => !double.IsFinite(value)))
+                    return false;
+
+                for (var index = 1; index < values.Length; index++)
+                {
+                    if (values[index] <= values[index - 1]) return false;
+                }
+            }
+
+            return true;
+        }
     }
 }
 
 namespace Backend.Features.Metingen
 {
-    public sealed record ZoneDeviceDto(int Id, string Name, string? GreenhouseName);
+    public sealed record ZoneDeviceDto(
+        int Id,
+        string Name,
+        string? GreenhouseName,
+        string? CropName,
+        string? MapImage,
+        Dictionary<string, double[]> Limits);
     public sealed record ApiDeviceDto(
         string Id, string Name, int? ZoneId, string? ZoneName,
         double? PositionX, double? PositionY);
     public sealed record DeviceConfigurationDto(IReadOnlyList<ZoneDeviceDto> Zones, IReadOnlyList<ApiDeviceDto> Devices);
     public sealed record AssignDeviceZoneRequest(
         string? ZoneName, double? PositionX, double? PositionY);
+    public sealed record UpdateZoneRequest(
+        string? GreenhouseName,
+        string? CropName,
+        string? MapImage,
+        Dictionary<string, double[]>? Limits);
     public sealed record DeviceCatalog(int Count, IReadOnlyList<DeviceCatalogItem>? Devices);
     public sealed record DeviceCatalogItem(string? DeviceId, string? DeviceName);
 }
