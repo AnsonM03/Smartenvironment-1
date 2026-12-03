@@ -1,27 +1,29 @@
+using System.Text.Json;
+using Superpower.Model;
+
 namespace Backend.Features.UrbanSense;
 
 public static class UrbanEndpoints
 {
     public static IEndpointRouteBuilder MapUrbanEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        // Alle beschikbare meetpunten dynamisch ophalen
-        endpoints.MapGet("/api/devices", async (
-            IUrbanServices service,
-            HttpContext context) =>
+        // Hier kan je alle beschikbare meetpunten ophalen
+        endpoints.MapGet("/api/devices", async (IUrbanServices service, HttpContext context) =>
         {
             return await VoerVerzoekUitAsync(() => service.GetDevicesResponseAsync(context.RequestAborted), context);
         });
 
-        // De laatste meting van een gekozen meetpunt
+        // laatse meting van gekozen meetpunt
         endpoints.MapGet("/api/devices/{deviceId}/latest", async (
             string deviceId,
             IUrbanServices service,
             HttpContext context) =>
         {
-            return await VoerVerzoekUitAsync(() => service.GetDeviceLatestResponseAsync(deviceId, context.RequestAborted), context);
+            return await VoerVerzoekUitAsync(
+                () => service.GetDeviceLatestResponseAsync(deviceId, context.RequestAborted),
+                context);
         });
-
-        // Historische metingen (limiet maximaal 500)
+        // Historische meetingen limit maximaal 500
         endpoints.MapGet("/api/devices/{deviceId}/telemetry", async (
             string deviceId,
             int? limit,
@@ -29,15 +31,10 @@ public static class UrbanEndpoints
             HttpContext context) =>
         {
             var aantal = limit ?? 100;
-
             if (aantal < 1 || aantal > 500)
             {
-                return Results.BadRequest(new
-                {
-                    bericht = "Limit moet tussen 1 en 500 liggen."
-                });
+                return Results.BadRequest(new { bericht = "limit moet tussen 1 en 500 liggen" });
             }
-
             return await VoerVerzoekUitAsync(() => service.GetDeviceTelemetryResponseAsync(deviceId, aantal, context.RequestAborted), context);
         });
 
