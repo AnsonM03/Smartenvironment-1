@@ -12,7 +12,7 @@ const ICONS = {
 };
 const links = [["/", "Dashboard", "dashboard"], ["/sensors", "Sensordata", "sensors"], ["/alerts", "Waarschuwingen", "alerts"], ["/settings", "Instellingen", "settings"], ["/management", "Beheer", "management"]];
 export default function Shell({ children }) {
-  const { data, setData, message } = useDemo();
+  const { data, setData, message, zoneConfigurationError } = useDemo();
   const [menu, setMenu] = useState(false);
   const navigate = useNavigate();
   const { alerts, error: alertsError, loading: alertsLoading, fetchedAt } = useMeasurementAlerts();
@@ -27,6 +27,7 @@ export default function Shell({ children }) {
         </NavLink>)}
         <select className="role-picker ms-lg-1" value={data.role} aria-label="Demo-gebruikersrol, geen echte authenticatie" onChange={e => { const role = e.target.value; setData(prev => ({ ...prev, role })); if (!canManage(role) && location.pathname === "/management") navigate("/"); }}><option value="owner">Mark — Owner</option><option value="admin">Liam — Beheerder</option><option value="user">Sanne — Gebruiker</option></select>
       </div></div></div></nav></header>
+      {zoneConfigurationError && <div className="container pt-3"><p className="alert alert-danger" role="alert">{zoneConfigurationError}</p></div>}
     {children}
     <footer className="footer">© {new Date().getFullYear()} Smart Greenhouse · HBO-ICT React prototype</footer>
     {message && <div className="react-toast" role="status" aria-live="polite">{message}</div>}

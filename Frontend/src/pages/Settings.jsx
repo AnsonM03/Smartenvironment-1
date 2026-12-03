@@ -7,7 +7,7 @@ import { START_ZONES, TYPES, canManage, clamp } from "../lib/domain.js";
 import { getIsometricScene, projectSensorToIsometric, unprojectSensorFromIsometric } from "../lib/isometric.js";
 const suggestion = type => String(type).toLowerCase().includes("folie") ? "/img/foliekas-isometrisch.svg" : "/img/glazen-kas-isometrisch.svg";
 const emptyMarker = () => ({ key: crypto.randomUUID?.() || String(Math.random()), deviceId: "", location: { x: 50, y: 50 } });
-function createDraft(data, name = "", apiDevices = []) { const zone = data.zones[name] || START_ZONES.Noord; return { original: name, name, greenhouse: zone.greenhouse, crop: zone.crop, mapImage: zone.mapImage?.startsWith("/img/") ? zone.mapImage : suggestion(zone.greenhouse), limits: Object.fromEntries(Object.keys(TYPES).map(type => [type, structuredClone(zone.limits?.[type] || ["", "", "", ""])])), markers: apiDevices.filter(device => device.zoneName === name).map(device => ({ key: device.id, deviceId: device.id, location: { x: device.positionX ?? 50, y: device.positionY ?? 50 } })) }; }
+function createDraft(data, name = "", apiDevices = []) { const defaults = START_ZONES[name] || START_ZONES.Noord; const zone = data.zones[name] || {}; const greenhouse = zone.greenhouse || defaults.greenhouse; return { original: name, name, greenhouse, crop: zone.crop || defaults.crop, mapImage: zone.mapImage?.startsWith("/img/") ? zone.mapImage : suggestion(greenhouse), limits: Object.fromEntries(Object.keys(TYPES).map(type => [type, structuredClone(zone.limits?.[type] || defaults.limits[type])])), markers: apiDevices.filter(device => device.zoneName === name).map(device => ({ key: device.id, deviceId: device.id, location: { x: device.positionX ?? 50, y: device.positionY ?? 50 } })) }; }
 
 function ZoneMapEditor({ draft, setDraft, onPickZone, data, mode, apiDevices, apiLoading, apiError }) {
   const scene = getIsometricScene({ greenhouse: draft.greenhouse, mapImage: draft.mapImage });
@@ -39,7 +39,7 @@ export default function Settings() {
   const [wizard, setWizard] = useState(null);
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState("");
-  const [apiConfiguration, setApiConfiguration] = useState({ zones: [], devices: [] });
+  const [apiConfiguration, setApiConfiguration] = useState({ devices: [] });
   const [apiLoading, setApiLoading] = useState(false);
   const [apiError, setApiError] = useState("");
   useEffect(() => {
@@ -49,7 +49,7 @@ export default function Settings() {
       .then(configuration => {
         if (!active) return;
         const devices = configuration.devices || [];
-        setApiConfiguration({ zones: configuration.zones || [], devices });
+        setApiConfiguration({ devices });
         setApiError(devices.some(device => !Object.hasOwn(device, "positionX") || !Object.hasOwn(device, "positionY"))
           ? "De backend ondersteunt sensorposities nog niet. Werk de backend bij en voer de database-migratie uit."
           : "");
@@ -61,7 +61,8 @@ export default function Settings() {
   async function saveDeviceAssignments(zoneName, previousZoneName, markers) {
     if (apiLoading) throw new Error("Wacht tot de API-meetpunten zijn geladen.");
     if (apiError) {
-      if (previousZoneName || markers.length) throw new Error(`De API-configuratie is niet beschikbaar: ${apiError}`);
+      if (markers.length || (previousZoneName && previousZoneName !== zoneName))
+        throw new Error(`De API-configuratie is niet beschikbaar: ${apiError}`);
       return;
     }
     const selected = markers.filter(marker => marker.deviceId);
@@ -92,14 +93,9 @@ export default function Settings() {
       })
     }));
   }
-  // Databasezones zijn ook kiesbaar als ze nog geen lokale kaartinstellingen hebben.
-  const databaseZones = Object.fromEntries(apiConfiguration.zones.map(zone => [zone.name, {
-    greenhouse: zone.greenhouseName || "",
-    crop: "",
-    mapImage: suggestion(zone.greenhouseName || ""),
-    limits: {}
-  }]));
-  const zoneData = { ...data, zones: { ...databaseZones, ...data.zones } };
+  // The shared catalog is authoritative; browser storage is never used as a zone source.
+  const databaseZones = data.zones;
+  const zoneData = { ...data, zones: databaseZones };
   const firstZone = Object.keys(zoneData.zones)[0];
   function openWizard(mode) { if (!manager) return; if (apiLoading) return notify("Wacht tot de databasezones zijn geladen."); const name = mode === "new" ? "" : firstZone; if (!name && mode !== "new") return notify("Er zijn nog geen zones."); setDraft(createDraft(zoneData, name, apiConfiguration.devices)); setWizard({ mode, step: mode === "sensors" ? 2 : 1 }); setError(""); }
   function pickZone(name) { setDraft(createDraft(zoneData, name, apiConfiguration.devices)); setError(""); }
@@ -114,16 +110,30 @@ export default function Settings() {
     } catch (requestError) { setError(`Sensorposities konden niet worden opgeslagen: ${requestError.message}`); }
   }
   async function saveZone() {
-    const old = draft.original; const name = draft.name.trim(); const info = { greenhouse: draft.greenhouse, crop: draft.crop, mapImage: draft.mapImage, limits: structuredClone(draft.limits) };
-    try { await saveDeviceAssignments(name, old, draft.markers); }
-    catch (requestError) { setError(`Sensorposities konden niet worden opgeslagen: ${requestError.message}`); return; }
+    const old = draft.original; const name = draft.name.trim();
+    const limits = Object.fromEntries(Object.entries(draft.limits).map(([type, values]) => [type, values.map(Number)]));
+    const info = { greenhouse: draft.greenhouse, crop: draft.crop, mapImage: draft.mapImage, limits };
+    try {
+      await apiRequest(`/metingen/zones/${encodeURIComponent(name)}`, {
+        method: "PUT",
+        body: {
+          greenhouseName: draft.greenhouse,
+          cropName: draft.crop,
+          mapImage: draft.mapImage,
+          limits,
+        }
+      });
+      await saveDeviceAssignments(name, old, draft.markers);
+    }
+    catch (requestError) { setError(`Zone en sensorposities konden niet worden opgeslagen: ${requestError.message}`); return; }
     const next = structuredClone(data);
     if (old && old !== name) { const updated = {}; Object.entries(next.zones).forEach(([key, value]) => updated[key === old ? name : key] = value); next.zones = updated; next.sensors.forEach(s => { if (s.zone === old) s.zone = name; }); next.alerts.forEach(a => { if (a.zone === old) a.zone = name; }); if (next.historyByZone[old]) { next.historyByZone[name] = next.historyByZone[old]; delete next.historyByZone[old]; } }
     next.zones[name] = info;
-    setData(next); setWizard(null); notify(`Zone ${name} en sensorposities opgeslagen.`);
+    setData(next);
+    setWizard(null); notify(`Zone ${name} en sensorposities opgeslagen.`);
   }
-  function advance() { if (wizard.mode === "sensors") return saveSensors(); if (wizard.step === 1) { const name = draft.name.trim(); if (!name) return setError("Vul een zonenaam in."); if (Object.keys(data.zones).some(z => z.toLowerCase() === name.toLowerCase() && z !== draft.original)) return setError("Er bestaat al een zone met deze naam."); } if (wizard.step === 2) { if (draft.markers.some(marker => !marker.deviceId)) return setError("Selecteer een API-meetpunt voor iedere sensorpositie of verwijder de lege positie."); if (draft.markers.some(marker => Number(marker.location.x) < 0 || Number(marker.location.x) > 100 || Number(marker.location.y) < 0 || Number(marker.location.y) > 100)) return setError("Sensorposities moeten tussen 0 en 100% liggen."); } if (wizard.step === 3) { for (const [type, values] of Object.entries(draft.limits)) { if (values.some(v => v === "" || !Number.isFinite(Number(v))) || values.some((v, i) => i > 0 && Number(v) <= Number(values[i - 1]))) return setError(`Grenswaarden bij ${TYPES[type].label} moeten oplopend zijn.`); } return saveZone(); } setWizard({ ...wizard, step: wizard.step + 1 }); setError(""); }
-  async function removeZone() { const name = draft.original; if (!name || !Object.hasOwn(data.zones, name)) return; if (Object.keys(data.zones).length <= 1) return setError("De laatste zone kan niet worden verwijderd."); if (!window.confirm(`Zone ${name} met sensoren en waarschuwingen verwijderen?`)) return; try { await saveDeviceAssignments(null, name, []); } catch (requestError) { return setError(`Sensoren konden niet van de zone worden losgekoppeld: ${requestError.message}`); } const next = structuredClone(data); delete next.zones[name]; next.sensors = next.sensors.filter(s => s.zone !== name); next.alerts = next.alerts.filter(a => a.zone !== name); delete next.historyByZone[name]; setData(next); setWizard(null); notify(`Zone ${name} verwijderd.`); }
+  function advance() { if (wizard.mode === "sensors") return saveSensors(); if (wizard.step === 1) { const name = draft.name.trim(); if (!name) return setError("Vul een zonenaam in."); if (Object.keys(zoneData.zones).some(z => z.toLowerCase() === name.toLowerCase() && z !== draft.original)) return setError("Er bestaat al een zone met deze naam."); } if (wizard.step === 2) { if (draft.markers.some(marker => !marker.deviceId)) return setError("Selecteer een API-meetpunt voor iedere sensorpositie of verwijder de lege positie."); if (draft.markers.some(marker => Number(marker.location.x) < 0 || Number(marker.location.x) > 100 || Number(marker.location.y) < 0 || Number(marker.location.y) > 100)) return setError("Sensorposities moeten tussen 0 en 100% liggen."); } if (wizard.step === 3) { for (const [type, values] of Object.entries(draft.limits)) { if (values.some(v => v === "" || !Number.isFinite(Number(v))) || values.some((v, i) => i > 0 && Number(v) <= Number(values[i - 1]))) return setError(`Grenswaarden bij ${TYPES[type].label} moeten oplopend zijn.`); } return saveZone(); } setWizard({ ...wizard, step: wizard.step + 1 }); setError(""); }
+  async function removeZone() { const name = draft.original; if (!name || !Object.hasOwn(databaseZones, name)) return; if (Object.keys(databaseZones).length <= 1) return setError("De laatste zone kan niet worden verwijderd."); if (!window.confirm(`Zone ${name} met sensoren en waarschuwingen verwijderen?`)) return; try { await saveDeviceAssignments(null, name, []); } catch (requestError) { return setError(`Sensoren konden niet van de zone worden losgekoppeld: ${requestError.message}`); } const next = structuredClone(data); delete next.zones[name]; next.sensors = next.sensors.filter(s => s.zone !== name); next.alerts = next.alerts.filter(a => a.zone !== name); delete next.historyByZone[name]; setData(next); setWizard(null); notify(`Zone ${name} verwijderd.`); }
   return <main className="container container-main page"><PageIntro title="Instellingen" badge="" /><div className="settings-choice" role="tablist" aria-label="Type instellingen"><button className={`btn btn-choice ${tab === "general" ? "active" : ""}`} role="tab" aria-selected={tab === "general"} onClick={() => setTab("general")}>Algemene instellingen</button>{manager && <button className={`btn btn-choice ${tab === "zones" ? "active" : ""}`} role="tab" aria-selected={tab === "zones"} onClick={() => setTab("zones")}>Zone-instellingen</button>}</div>
     {tab === "general" && <section className="panel settings-view" role="tabpanel"><h2>Algemeen</h2><p className="hint">Deze voorkeuren worden in deze browser bewaard.</p><div className="row g-3 mt-1"><div className="col-md-4"><label className="form-label">Weergave<select className="form-select" value={general.theme} onChange={e => setGeneral({ ...general, theme: e.target.value })}><option value="dark">Donker</option><option value="light">Licht</option></select></label></div><div className="col-md-4"><label className="form-label">Demo-verversing<select className="form-select" value={general.refreshInterval} onChange={e => setGeneral({ ...general, refreshInterval: e.target.value })}><option value="30">Elke 30 seconden</option><option value="60">Elke minuut</option><option value="300">Elke 5 minuten</option><option value="manual">Handmatig</option></select></label></div><div className="col-md-4 d-flex flex-column justify-content-end gap-2"><label className="form-check form-switch"><input className="form-check-input" type="checkbox" checked={general.notifications} onChange={e => setGeneral({ ...general, notifications: e.target.checked })} /> Waarschuwingsbalk tonen</label><label className="form-check form-switch"><input className="form-check-input" type="checkbox" checked={general.soundAlerts} onChange={e => setGeneral({ ...general, soundAlerts: e.target.checked })} /> Geluid bij meldingen (demo)</label></div></div><button className="btn btn-green mt-3" type="button" onClick={() => { setData(prev => ({ ...prev, ...general })); notify("Algemene instellingen opgeslagen."); }}>Algemene instellingen opslaan</button></section>}
     {tab === "zones" && manager && <section className="panel settings-view" role="tabpanel"><h2>Zone-instellingen</h2><p className="hint mb-4">Maak een zone aan, wijzig een bestaande plattegrond of koppel API-meetpunten aan sensorposities in een zone.</p>
@@ -135,7 +145,7 @@ export default function Settings() {
       {wizard.step === 1 && <div className="row g-3">{wizard.mode === "sensors" && <div className="col-12"><label className="form-label">Zone kiezen<select className="form-select" value={draft.original} onChange={e => pickZone(e.target.value)}>{Object.keys(zoneData.zones).map(z => <option key={z}>{z}</option>)}</select></label></div>}{wizard.mode === "edit" && <div className="col-12"><label className="form-label">Zone kiezen<select className="form-select" value={draft.original} onChange={e => pickZone(e.target.value)}>{Object.keys(zoneData.zones).map(z => <option key={z}>{z}</option>)}</select></label></div>}
         {wizard.mode !== "sensors" && <><div className="col-md-6"><label className="form-label">Zonenaam <span className="required">*</span><input className="form-control" required maxLength={30} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label></div>
           <div className="col-md-3"><label className="form-label">Type kas <span className="required">*</span><select className="form-select" value={draft.greenhouse} onChange={e => setDraft({ ...draft, greenhouse: e.target.value, mapImage: suggestion(e.target.value) })}>{["Glazen kas", "Foliekas", "Venlokas", "Tunnelkas"].map(t => <option key={t}>{t}</option>)}</select></label><p className="form-text mb-0">De bijbehorende isometrische weergave wordt automatisch gebruikt.</p></div>
-          <div className="col-md-3"><label className="form-label">Gewas <span className="required">*</span><select className="form-select" value={draft.crop} onChange={e => setDraft({ ...draft, crop: e.target.value })}>{["Tomaat", "Komkommer", "Paprika", "Sla", "Aardbei", "Kruiden"].map(t => <option key={t}>{t}</option>)}</select></label></div></>}
+          <div className="col-md-3"><label className="form-label">Gewas <span className="required">*</span><select className="form-select" value={draft.crop} onChange={e => setDraft({ ...draft, crop: e.target.value })}>{["Niet ingesteld", "Tomaat", "Komkommer", "Paprika", "Sla", "Aardbei", "Kruiden"].map(t => <option key={t}>{t}</option>)}</select></label></div></>}
       </div>}
       {wizard.step === 2 && <><ZoneMapEditor draft={draft} setDraft={setDraft} data={zoneData} mode={wizard.mode} onPickZone={pickZone} apiDevices={apiConfiguration.devices} apiLoading={apiLoading} apiError={apiError} /></>}
       {wizard.step === 3 && <><p className="hint">Vul vier oplopende grenswaarden in voor elk sensortype.</p>{Object.entries(TYPES).map(([type, t]) => <fieldset className="threshold-block" key={type}><legend>{t.label} ({t.unit})</legend><div className="row g-2">{["Gevaar onder", "Streefwaarde vanaf", "Streefwaarde t/m", "Gevaar boven"].map((label, i) => <div className="col-6 col-lg-3" key={i}><label className="form-label small">{label}<input type="number" className="form-control" step="any" required value={draft.limits[type][i]} onChange={e => setDraft(prev => ({ ...prev, limits: { ...prev.limits, [type]: prev.limits[type].map((n, j) => j === i ? e.target.value : n) } }))} /></label></div>)}</div></fieldset>)}</>}

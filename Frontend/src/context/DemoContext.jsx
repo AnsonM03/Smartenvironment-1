@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { store as original } from "../data/legacySeed.js";
 import { refreshData } from "../lib/domain.js";
+import { apiRequest } from "../api/client.js";
+import { mapDatabaseZones } from "../lib/zone-settings.js";
 
 const STORE_KEY = "smart-greenhouse-react-demo-v1";
 const Context = createContext(null);
@@ -9,18 +11,45 @@ function initialValue() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch { /* use initial values */ }
   const fallback = Object.fromEntries(fields.map(key => [key, structuredClone(original[key] instanceof Date ? original[key].toISOString() : original[key])]));
-  return saved && typeof saved === "object" && Array.isArray(saved.sensors) ? { ...fallback, ...saved } : fallback;
+  return saved && typeof saved === "object" && Array.isArray(saved.sensors)
+    ? { ...fallback, ...saved, zones: {} }
+    : { ...fallback, zones: {} };
 }
 export function DemoProvider({ children }) {
   const [data, setData] = useState(initialValue);
   const [message, setMessage] = useState("");
+  const [zoneConfigurationError, setZoneConfigurationError] = useState("");
   const previousAlerts = useRef(data.alerts.length);
   const notify = useCallback(text => { setMessage(text); }, []);
   useEffect(() => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (error) { console.warn("Demo-opslag mislukt", error); }
+    const browserData = { ...data };
+    delete browserData.zones;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(browserData)); } catch (error) { console.warn("Demo-opslag mislukt", error); }
     document.body.dataset.theme = data.theme;
     document.documentElement.dataset.theme = data.theme;
   }, [data]);
+  useEffect(() => {
+    let active = true;
+    async function refreshZoneConfiguration() {
+      try {
+        const catalog = await apiRequest("/metingen/catalogus");
+        if (!active) return;
+        setData(previous => ({ ...previous, zones: mapDatabaseZones(catalog.zones) }));
+        setZoneConfigurationError("");
+      } catch (error) {
+        if (!active) return;
+        setData(previous => ({ ...previous, zones: {} }));
+        setZoneConfigurationError(`Zone-instellingen konden niet uit de database worden geladen: ${error.message}`);
+      }
+    }
+
+    refreshZoneConfiguration();
+    const interval = setInterval(refreshZoneConfiguration, 60_000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
   useEffect(() => { if (!message) return undefined; const timer = setTimeout(() => setMessage(""), 3300); return () => clearTimeout(timer); }, [message]);
   useEffect(() => {
     const hasNewAlerts = data.alerts.length > previousAlerts.current;
@@ -49,7 +78,9 @@ export function DemoProvider({ children }) {
     const timer = setInterval(() => refresh(true), interval);
     return () => clearInterval(timer);
   }, [data.refreshInterval, refresh]);
-  const value = useMemo(() => ({ data, setData, notify, refresh }), [data, notify, refresh]);
+  const value = useMemo(() => ({
+    data, setData, notify, refresh, zoneConfigurationError,
+  }), [data, notify, refresh, zoneConfigurationError]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useDemo() {
