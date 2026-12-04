@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { apiRequest } from "../api/client.js";
 import useMeasurements from "../api/useMeasurements.js";
 import { fetchLatestMeasurements } from "../api/measurements.js";
 import { Badge, PageIntro } from "../components/Common.jsx";
+import AlertDetailContent from "../components/AlertDetailContent.jsx";
 import DatabaseChart from "../components/DatabaseChart.jsx";
 import { useApp } from "../context/AppContext.jsx";
+import { useMeasurementAlerts } from "../context/MeasurementAlertsContext.jsx";
 import { deviceMeasurementStatus, fmt, measurementStatus as getMeasurementStatus, TYPES } from "../lib/domain.js";
+import { describeAlert } from "../lib/measurement-alerts.js";
 import { getIsometricScene, projectSensorToIsometric } from "../lib/isometric.js";
 import { resolveZoneScene } from "../lib/zone-scene.js";
+import "../styles/alert-details.css";
 
 const LIVE_STATUS = {
   good: { label: "Actueel", badge: "good" },
@@ -50,10 +54,18 @@ export default function Sensors() {
   const [searchParams] = useSearchParams();
   const requestedDevice = searchParams.get("device");
   const requestedMetric = searchParams.get("metric");
+  const linkedAlertId = searchParams.get("melding");
   const requestKey = requestedDevice
     ? JSON.stringify([requestedDevice, requestedMetric]) : null;
   const [appliedRequest, setAppliedRequest] = useState(null);
   const { data: layoutData, setData: setLayoutData, notify } = useApp();
+  const {
+    alerts: measurementAlerts,
+    loading: alertsLoading,
+    error: alertsError,
+    update: updateAlert,
+  } = useMeasurementAlerts();
+  const [alertActionError, setAlertActionError] = useState("");
   const data = layoutData;
   const {
     devices,
@@ -166,6 +178,14 @@ export default function Sensors() {
   const selectedDevice = zoneDevices.find(
     device => device.id === deviceId
   );
+  const linkedAlert = measurementAlerts.find(alert => alert.id === linkedAlertId);
+  const linkedAlertLimits = linkedAlert
+    ? data.zones[linkedAlert.zoneName]?.limits?.[linkedAlert.measurementType]
+    : null;
+  const linkedAlertGreenhouse = linkedAlert
+    ? data.zones[linkedAlert.zoneName]?.greenhouse || linkedAlert.greenhouseName || ""
+    : "";
+  const linkedAlertExplanation = linkedAlert ? describeAlert(linkedAlert) : null;
   const validRows = selectedDevice ? rows : [];
   const visibleRows = [...validRows]
     .filter(row =>
@@ -403,6 +423,22 @@ export default function Sensors() {
     setLatestReload(value => value + 1);
   }
 
+  function resolveLinkedAlert() {
+    if (!linkedAlert) return;
+    setAlertActionError("");
+    try {
+      updateAlert([linkedAlert.id], "resolved");
+    } catch {
+      setAlertActionError("De waarschuwing kon niet worden afgehandeld. Controleer de browseropslag.");
+    }
+  }
+
+  useEffect(() => {
+    if (linkedAlertId) {
+      document.getElementById("linked-alert-details")?.scrollIntoView({ block: "start" });
+    }
+  }, [linkedAlertId]);
+
   return (
     <main className="container container-main page">
       <PageIntro
@@ -410,6 +446,48 @@ export default function Sensors() {
         backLabel={zoneSelected ? "Terug naar zones" : "Dashboard"}
         onBack={zoneSelected ? () => setSelectedZoneId(null) : undefined}
       />
+      {linkedAlertId && (
+        <section className="panel mb-4 sensor-linked-alert" id="linked-alert-details"
+          aria-labelledby="linked-alert-title">
+          <h2 id="linked-alert-title">Bijbehorende waarschuwing</h2>
+          {alertsLoading && <p role="status">Waarschuwing laden…</p>}
+          {alertsError && <p className="alert alert-danger" role="alert">
+            Waarschuwing ophalen mislukt: {alertsError}
+          </p>}
+          {!alertsLoading && !alertsError && !linkedAlert && (
+            <p role="status">Deze waarschuwing staat niet meer in de laatste databasegegevens.</p>
+          )}
+          {linkedAlert && (
+            <>
+              <AlertDetailContent
+                alert={linkedAlert}
+                explanation={linkedAlertExplanation}
+                limits={linkedAlertLimits}
+                greenhouseType={linkedAlertGreenhouse}
+                metricLabel={TYPES[linkedAlert.measurementType]?.label || linkedAlert.measurementType}
+                timeLabel={formatMeasurementTime}
+                stateLabel={linkedAlert.state === "resolved"
+                  ? "Afgehandeld"
+                  : linkedAlert.state === "working" ? "In behandeling" : "Open"}
+              />
+              {alertActionError && <p className="alert alert-danger mt-3" role="alert">
+                {alertActionError}
+              </p>}
+            </>
+          )}
+          <div className="sensor-linked-alert-actions">
+            <Link className="btn btn-choice"
+              to={`/alerts?melding=${encodeURIComponent(linkedAlertId)}`}>
+              Terug naar waarschuwing
+            </Link>
+            {linkedAlert && linkedAlert.state !== "resolved" && (
+              <button className="btn btn-green" type="button" onClick={resolveLinkedAlert}>
+                Afhandelen
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       {requestedDevice && !historyLoading && !historyError
         && !devices.some(device => device.id === requestedDevice) && (
           <p role="alert">Het gekoppelde meetpunt is niet meer beschikbaar in de database.</p>

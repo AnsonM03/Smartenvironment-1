@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { fetchLatestMeasurements } from "../api/measurements.js";
-import { buildMeasurementAlerts, withHandling } from "../lib/measurement-alerts.js";
+import { buildMeasurementAlerts, updateAlertHandling, withHandling } from "../lib/measurement-alerts.js";
 import { useApp } from "./AppContext.jsx";
 
 const Context = createContext(null);
@@ -64,20 +64,19 @@ export function MeasurementAlertsProvider({ children }) {
     );
 
     function update(ids, state) {
-        if (!["open", "working", "resolved"].includes(state)) return;
-        const existing = new Set(alerts.map(alert => alert.id));
-        const next = { ...handling };
-        for (const id of ids) {
-            if (existing.has(id)) {
-                next[id] = {
-                    state,
-                    resolvedAt: state === "resolved" ? new Date().toISOString() : null,
-                };
-            }
+        if (state === "resolved") {
+            const target = ids.length === 1
+                ? "deze waarschuwing"
+                : `deze ${ids.length} waarschuwingen`;
+            if (!window.confirm(`Weet u zeker dat u ${target} wilt afhandelen?`)) return false;
         }
+
+        const next = updateAlertHandling(alerts, handling, ids, state);
+        if (next === handling) return false;
         // Meld een opslagfout aan de aanroeper voordat succes wordt getoond.
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         setHandling(next);
+        return true;
     }
 
     return <Context.Provider value={{
