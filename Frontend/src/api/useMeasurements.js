@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useDemo } from "../context/DemoContext.jsx";
+import { useApp } from "../context/AppContext.jsx";
 
 async function getJson(path, signal) {
     const response = await fetch(path, { signal });
@@ -12,7 +12,7 @@ async function getJson(path, signal) {
 }
 
 export default function useMeasurements() {
-    const { data: sharedData } = useDemo();
+    const { data: sharedData } = useApp();
     const [catalog, setCatalog] = useState({ devices: [] });
 
     const [deviceId, setDeviceId] = useState("");

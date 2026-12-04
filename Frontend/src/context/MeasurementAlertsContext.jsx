@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { fetchLatestMeasurements } from "../api/measurements.js";
 import { buildMeasurementAlerts, withHandling } from "../lib/measurement-alerts.js";
-import { useDemo } from "./DemoContext.jsx";
+import { useApp } from "./AppContext.jsx";
 
 const Context = createContext(null);
 const STORAGE_KEY = "smart-greenhouse-database-alert-handling-v1";
@@ -16,8 +16,8 @@ function readHandling() {
 }
 
 export function MeasurementAlertsProvider({ children }) {
-    // Alleen de verversvoorkeur wordt uit de bestaande instellingen gelezen.
-    const { data } = useDemo();
+    // De verversingsvoorkeur wordt uit de algemene instellingen gelezen.
+    const { data } = useApp();
     const [readings, setReadings] = useState([]);
     const [handling, setHandling] = useState(readHandling);
     const [loading, setLoading] = useState(true);

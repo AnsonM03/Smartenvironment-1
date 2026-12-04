@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { describeAlert } from "../lib/measurement-alerts.js";
 import { Badge, PageIntro, Modal, SelectionBar } from "../components/Common.jsx";
 import { useMeasurementAlerts } from "../context/MeasurementAlertsContext.jsx";
-import { useDemo } from "../context/DemoContext.jsx";
+import { useApp } from "../context/AppContext.jsx";
 import { TYPES } from "../lib/domain.js";
 import AlertDetailContent from "../components/AlertDetailContent.jsx";
 import "../styles/alert-details.css";
@@ -16,7 +16,7 @@ function timeLabel(value) {
 }
 
 export default function Alerts() {
-  const { data: settings } = useDemo();
+  const { data: settings } = useApp();
   const greenhouseType = alert =>
     settings.zones[alert.zoneName]?.greenhouse || alert.greenhouseName || "";
   const { alerts, loading, error, fetchedAt, refresh, update } = useMeasurementAlerts();

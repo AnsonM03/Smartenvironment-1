@@ -5,7 +5,7 @@ import useMeasurements from "../api/useMeasurements.js";
 import { fetchLatestMeasurements } from "../api/measurements.js";
 import { Badge, PageIntro } from "../components/Common.jsx";
 import DatabaseChart from "../components/DatabaseChart.jsx";
-import { useDemo } from "../context/DemoContext.jsx";
+import { useApp } from "../context/AppContext.jsx";
 import { deviceMeasurementStatus, fmt, measurementStatus as getMeasurementStatus, TYPES } from "../lib/domain.js";
 import { getIsometricScene, projectSensorToIsometric } from "../lib/isometric.js";
 import { resolveZoneScene } from "../lib/zone-scene.js";
@@ -53,7 +53,7 @@ export default function Sensors() {
   const requestKey = requestedDevice
     ? JSON.stringify([requestedDevice, requestedMetric]) : null;
   const [appliedRequest, setAppliedRequest] = useState(null);
-  const { data: layoutData, setData: setLayoutData, notify } = useDemo();
+  const { data: layoutData, setData: setLayoutData, notify } = useApp();
   const data = layoutData;
   const {
     devices,
@@ -405,7 +405,11 @@ export default function Sensors() {
 
   return (
     <main className="container container-main page">
-      <PageIntro title="Sensordata" />
+      <PageIntro
+        title="Sensordata"
+        backLabel={zoneSelected ? "Terug naar zones" : "Dashboard"}
+        onBack={zoneSelected ? () => setSelectedZoneId(null) : undefined}
+      />
       {requestedDevice && !historyLoading && !historyError
         && !devices.some(device => device.id === requestedDevice) && (
           <p role="alert">Het gekoppelde meetpunt is niet meer beschikbaar in de database.</p>
@@ -469,10 +473,6 @@ export default function Sensors() {
         <>
           <div className="d-flex flex-wrap justify-content-between gap-3 mb-3">
             <h2>{withoutZone ? zoneLabel : `Zone ${zoneLabel}`}</h2>
-            <button className="btn btn-choice" type="button"
-              onClick={() => setSelectedZoneId(null)}>
-              ← Andere zone
-            </button>
           </div>
 
           {!withoutZone && (

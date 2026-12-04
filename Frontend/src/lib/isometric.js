@@ -1,5 +1,4 @@
-// Illustratieve kasweergaven. De echte X/Y-positie blijft gebaseerd op de 2D-plattegrond.
-// De isometrische modellen zijn prototypes, geen gevalideerde bouwtekeningen.
+// Illustraties zijn schematisch; sensorposities blijven gebaseerd op de 2D-plattegrond.
 const SCENES = {
   glazen: {
     name: "Glazen kas",

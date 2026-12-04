@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import { createPortal } from "react-dom";
 
 export function Badge({ type = "good", children }) { return <span className={`status status-${type}`}>{children}</span>; }
-export function PageIntro({ title, badge = "DEMO-GEGEVENS" }) {
-  return <><Link className="back" to="/">← <span>Dashboard</span></Link><div className="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-4"><h1>{title}</h1>{badge && <span className="demo-tag">{badge}</span>}</div></>;
+export function PageIntro({ title, badge = "", backLabel = "Dashboard", onBack }) {
+  return <>{onBack
+    ? <button className="back" type="button" onClick={onBack}>← <span>{backLabel}</span></button>
+    : <Link className="back" to="/">← <span>{backLabel}</span></Link>}<div className="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-4"><h1>{title}</h1>{badge && <span className="page-badge">{badge}</span>}</div></>;
 }
 export function SelectionBar({ count, noun, onSelectAll, onClear, children, checkbox, checked = false, indeterminate = false, onToggle }) {
   const ref = useRef(null);
