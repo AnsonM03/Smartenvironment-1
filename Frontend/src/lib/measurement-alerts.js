@@ -45,12 +45,88 @@ export function buildMeasurementAlerts(readings, zones = {}) {
 export function withHandling(alerts, handling) {
     return alerts.map(alert => {
         const saved = handling[alert.id];
-        const state = ["open", "working", "resolved"].includes(saved?.state)
-            ? saved.state : "open";
-        return { ...alert, state, resolvedAt: state === "resolved" ? saved?.resolvedAt : null };
+        const groupResolution = handling[resolutionKey(alert)];
+        const alertTime = timestamp(alert.timestampUtc);
+        const resolvedThrough = timestamp(groupResolution?.resolvedThrough);
+        const groupResolved = alertTime !== null
+            && resolvedThrough !== null
+            && alertTime <= resolvedThrough;
+        const explicitUpdate = timestamp(saved?.updatedAt || saved?.resolvedAt);
+        const groupResolvedAt = timestamp(groupResolution?.resolvedAt);
+        const updatedAfterGroupResolution = ["open", "working"].includes(saved?.state)
+            && explicitUpdate !== null
+            && groupResolvedAt !== null
+            && explicitUpdate > groupResolvedAt;
+        const resolvedByGroup = groupResolved && !updatedAfterGroupResolution;
+        const state = resolvedByGroup
+            ? "resolved"
+            : ["open", "working", "resolved"].includes(saved?.state) ? saved.state : "open";
+        const resolvedAt = state === "resolved"
+            ? resolvedByGroup ? groupResolution.resolvedAt : saved?.resolvedAt
+            : null;
+        return { ...alert, state, resolvedAt };
     });
 }
 
+function timestamp(value) {
+    const parsed = Date.parse(value ?? "");
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
+function resolutionKey(alert) {
+    return `series-resolution:${JSON.stringify([alert.deviceId, alert.measurementType])}`;
+}
+
+function sameSeries(first, second) {
+    return first.deviceId === second.deviceId
+        && first.measurementType === second.measurementType;
+}
+
+export function updateAlertHandling(alerts, handling, ids, state, now = new Date().toISOString()) {
+    if (!["open", "working", "resolved"].includes(state)) return handling;
+    const selected = alerts.filter(alert => ids.includes(alert.id));
+    if (!selected.length) return handling;
+
+    const next = { ...handling };
+    for (const alert of selected) {
+        const alertTime = timestamp(alert.timestampUtc);
+        if (state === "resolved" && alertTime !== null) {
+            const key = resolutionKey(alert);
+            const previousCutoff = timestamp(next[key]?.resolvedThrough);
+            const cutoff = Math.max(alertTime, previousCutoff ?? alertTime);
+            next[key] = {
+                resolvedThrough: new Date(cutoff).toISOString(),
+                resolvedAt: now,
+            };
+
+            for (const older of alerts) {
+                const olderTime = timestamp(older.timestampUtc);
+                if (sameSeries(alert, older) && olderTime !== null && olderTime <= cutoff) {
+                    next[older.id] = { state: "resolved", resolvedAt: now, updatedAt: now };
+                }
+            }
+        }
+
+        next[alert.id] = {
+            state,
+            resolvedAt: state === "resolved" ? now : null,
+            updatedAt: now,
+        };
+    }
+
+    return next;
+}
+
+export function sortAlertsNewestFirst(alerts) {
+    return [...alerts].sort((first, second) =>
+        (timestamp(second.timestampUtc) ?? 0) - (timestamp(first.timestampUtc) ?? 0)
+    );
+}
+
+export function paginateAlerts(alerts, page, pageSize = 10) {
+    const start = (page - 1) * pageSize;
+    return alerts.slice(start, start + pageSize);
+}
 
 // Meldingen ontstaan uit de door de backend beoordeelde datakwaliteit.
 export function describeAlert(alert) {

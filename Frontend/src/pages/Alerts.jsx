@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { describeAlert } from "../lib/measurement-alerts.js";
+import { describeAlert, paginateAlerts, sortAlertsNewestFirst } from "../lib/measurement-alerts.js";
 import { Badge, PageIntro, Modal, SelectionBar } from "../components/Common.jsx";
 import { useMeasurementAlerts } from "../context/MeasurementAlertsContext.jsx";
 import { useApp } from "../context/AppContext.jsx";
@@ -9,6 +9,8 @@ import AlertDetailContent from "../components/AlertDetailContent.jsx";
 import "../styles/alert-details.css";
 
 const stateLabels = { open: "Open", working: "In behandeling", resolved: "Afgehandeld" };
+const PAGE_SIZE = 10;
+
 function timeLabel(value) {
   return value ? new Date(value).toLocaleString("nl-NL", {
     timeZone: "Europe/Amsterdam",
@@ -22,6 +24,7 @@ export default function Alerts() {
   const { alerts, loading, error, fetchedAt, refresh, update } = useMeasurementAlerts();
   const [filter, setFilter] = useState("active");
   const [selected, setSelected] = useState([]);
+  const [page, setPage] = useState(1);
   const [searchParams, setSearchParams] = useSearchParams();
   const detailId = searchParams.get("melding");
 
@@ -45,7 +48,17 @@ export default function Alerts() {
 
   const items = useMemo(() => alerts.filter(alert => filter === "all"
     || (filter === "active" ? alert.state !== "resolved" : alert.state === "resolved")
-  ).sort((a, b) => Date.parse(b.timestampUtc || 0) - Date.parse(a.timestampUtc || 0)), [alerts, filter]);
+  ), [alerts, filter]);
+  const sortedItems = useMemo(() => sortAlertsNewestFirst(items), [items]);
+  const pageCount = Math.max(1, Math.ceil(sortedItems.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageItems = useMemo(
+    () => paginateAlerts(sortedItems, currentPage, PAGE_SIZE),
+    [sortedItems, currentPage]
+  );
+  useEffect(() => {
+    if (page !== currentPage) setPage(currentPage);
+  }, [page, currentPage]);
   const detail = alerts.find(alert => alert.id === detailId);
   const explanation = detail ? describeAlert(detail) : null;
   const zoneLimits = detail
@@ -62,10 +75,11 @@ export default function Alerts() {
   }
 
   function changeState(ids, state, confirmBulk = false) {
-    if (confirmBulk && !window.confirm(`${ids.length} melding(en) bijwerken?`)) return;
+    if (confirmBulk && state !== "resolved"
+      && !window.confirm(`${ids.length} melding(en) bijwerken?`)) return;
     setSaveError("");
     try {
-      update(ids, state);
+      if (!update(ids, state)) return;
       setSelected(previous => previous.filter(id => !ids.includes(id)));
       setMessage("Afhandelstatus opgeslagen in deze browser.");
     } catch {
@@ -80,7 +94,7 @@ export default function Alerts() {
         <label htmlFor="alert-filter">
           Toon meldingen
           <select className="form-select" id="alert-filter" value={filter}
-            onChange={event => { setFilter(event.target.value); setSelected([]); }}>
+            onChange={event => { setFilter(event.target.value); setSelected([]); setPage(1); }}>
             <option value="active">Open en in behandeling</option>
             <option value="all">Alle huidige meldingen</option>
             <option value="resolved">Lokaal afgehandeld</option>
@@ -119,7 +133,7 @@ export default function Alerts() {
           ? "Geen ontbrekende, verouderde of afwijkende meetgegevens gevonden."
           : "Geen meldingen in deze categorie."}
       </p>}
-      {items.map(alert => <article key={alert.id} className={`warning-card severity-${alert.level}`}>
+      {pageItems.map(alert => <article key={alert.id} className={`warning-card severity-${alert.level}`}>
         <div className="alert-select"><input className="form-check-input row-check" type="checkbox"
           aria-label={`Selecteer ${alert.title} voor ${alert.sensorName}`}
           checked={selected.includes(alert.id)} onChange={event => setSelected(previous =>
@@ -152,6 +166,13 @@ export default function Alerts() {
           </button>
         </div>
       </article>)}
+      {pageCount > 1 && <nav className="alert-pagination" aria-label="Paginering waarschuwingen">
+        <button className="btn btn-choice btn-sm" type="button" disabled={currentPage === 1}
+          onClick={() => setPage(currentPage - 1)}>← Vorige</button>
+        <span aria-live="polite">Pagina {currentPage} van {pageCount}</span>
+        <button className="btn btn-choice btn-sm" type="button" disabled={currentPage === pageCount}
+          onClick={() => setPage(currentPage + 1)}>Volgende →</button>
+      </nav>}
     </section>
 
     {detailId && !detail && !loading && !error && (
@@ -177,7 +198,7 @@ export default function Alerts() {
       </div>
       <div className="modal-footer">
         <Link className="btn btn-green"
-          to={`/sensors?device=${encodeURIComponent(detail.deviceId)}&metric=${encodeURIComponent(detail.measurementType)}`}>
+          to={`/sensors?device=${encodeURIComponent(detail.deviceId)}&metric=${encodeURIComponent(detail.measurementType)}&melding=${encodeURIComponent(detail.id)}`}>
           Bijbehorende sensorgegevens
         </Link>
         <button className="btn btn-choice" type="button" onClick={closeDetails}>
