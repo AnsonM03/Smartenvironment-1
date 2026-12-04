@@ -1,13 +1,13 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import Shell from "./components/Shell.jsx";
-import { useDemo } from "./context/DemoContext.jsx";
+import { useApp } from "./context/AppContext.jsx";
 import { canManage } from "./lib/domain.js";
 import Dashboard from "./pages/Dashboard.jsx";
 import Sensors from "./pages/Sensors.jsx";
 import Alerts from "./pages/Alerts.jsx";
 import Management from "./pages/Management.jsx";
 import Settings from "./pages/Settings.jsx";
-function ManageOnly({ children }) { const { data } = useDemo(); return canManage(data.role) ? children : <Navigate to="/" replace />; }
+function ManageOnly({ children }) { const { data } = useApp(); return canManage(data.role) ? children : <Navigate to="/" replace />; }
 export default function App() { return <Shell><Routes>
   <Route path="/" element={<Dashboard/>} />
   <Route path="/sensors" element={<Sensors/>} />

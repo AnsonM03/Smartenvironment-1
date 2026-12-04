@@ -1,6 +1,6 @@
 # SmartEnvironment — Frontend (React)
 
-React-app met Vite en React Router. De frontend gebruikt op dit moment demo-data; de ASP.NET Core-backend is nog niet aangesloten.
+React-app met Vite en React Router. Zones, meetpunten, metingen en waarschuwingen worden via de ASP.NET Core-backend opgehaald. Beheeraccounts zijn nog niet aan echte accounts gekoppeld en worden lokaal bewaard.
 
 ## Lokaal starten
 
@@ -24,14 +24,14 @@ npm.cmd run build
 
 - `src/pages/`: Dashboard, Sensordata, Waarschuwingen, Beheer en Instellingen.
 - `src/components/`: herbruikbare interface, grafieken en isometrische kaarten.
-- `src/context/`: React-state en huidige demo-gegevens.
-- `src/api/`: gedeelde HTTP-client voor de toekomstige ASP.NET-koppeling.
+- `src/context/`: gedeelde browservoorkeuren, zoneconfiguratie en lokale beheeraccounts.
+- `src/api/`: HTTP-client en requests voor de ASP.NET-backend.
 - `src/styles/`: bestaande CSS en React-aanpassingen.
 - `public/img/`: kasillustraties en afbeeldingen.
 
 ## Backend-afstemming
 
-De authenticatie, rechten en opslag zijn in deze versie **nog een demo**. De API-servicefuncties en controller-routes moeten met het backendteam worden afgestemd. Rolchecks in React zijn geen vervanging voor autorisatie op de server. Zie `docs/HANDOFF-BACKEND.md`.
+Beheeraccounts en de rolkeuze zijn lokaal en vervangen geen echte authenticatie. Rolchecks in React zijn geen vervanging voor autorisatie op de server. De app heeft één HTML-entrypoint (`index.html`); React Router verzorgt de overige pagina's. Zie `docs/HANDOFF-BACKEND.md`.
 
 De oorspronkelijke HTML-frontend blijft in Git-geschiedenis beschikbaar. Deze map is bedoeld voor de aparte `Abed-react`-branch totdat de frontend en backend samen zijn getest.
 

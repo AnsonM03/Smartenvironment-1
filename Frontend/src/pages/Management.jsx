@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { useDemo } from "../context/DemoContext.jsx";
+import { useApp } from "../context/AppContext.jsx";
 import { Modal, PageIntro, SelectionBar } from "../components/Common.jsx";
 
 const blankUser = { name: "", email: "", role: "Viewer" };
 
 export default function Management() {
-  const { data, setData, notify } = useDemo();
+  const { data, setData, notify } = useApp();
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
   const [selectedUsers, setSelectedUsers] = useState([]);

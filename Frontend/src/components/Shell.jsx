@@ -1,7 +1,7 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useMeasurementAlerts } from "../context/MeasurementAlertsContext.jsx";
-import { useDemo } from "../context/DemoContext.jsx";
+import { useApp } from "../context/AppContext.jsx";
 import { canManage } from "../lib/domain.js";
 const ICONS = {
   dashboard: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -12,7 +12,7 @@ const ICONS = {
 };
 const links = [["/", "Dashboard", "dashboard"], ["/sensors", "Sensordata", "sensors"], ["/alerts", "Waarschuwingen", "alerts"], ["/settings", "Instellingen", "settings"], ["/management", "Beheer", "management"]];
 export default function Shell({ children }) {
-  const { data, setData, message, zoneConfigurationError } = useDemo();
+  const { data, setData, message, zoneConfigurationError } = useApp();
   const [menu, setMenu] = useState(false);
   const navigate = useNavigate();
   const { alerts, error: alertsError, loading: alertsLoading, fetchedAt } = useMeasurementAlerts();
@@ -29,7 +29,7 @@ export default function Shell({ children }) {
       </div></div></div></nav></header>
       {zoneConfigurationError && <div className="container pt-3"><p className="alert alert-danger" role="alert">{zoneConfigurationError}</p></div>}
     {children}
-    <footer className="footer">© {new Date().getFullYear()} Smart Greenhouse · HBO-ICT React prototype</footer>
+    <footer className="footer">© {new Date().getFullYear()} Smart Greenhouse</footer>
     {message && <div className="react-toast" role="status" aria-live="polite">{message}</div>}
   </>;
 }
