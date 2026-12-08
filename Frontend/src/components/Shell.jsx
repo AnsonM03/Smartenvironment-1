@@ -26,7 +26,9 @@ export default function Shell({ children }) {
         {links.filter(([path]) => path !== "/management" || canManage(data.role)).map(([path, label, icon]) => <NavLink key={path} to={path} end={path === "/"} onClick={() => setMenu(false)} data-tooltip={label} aria-label={label} className={({ isActive }) => `nav-link sg-nav-link ${isActive ? "active" : ""}`}>
           <svg className="nav-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[icon]}</svg><span className="sg-nav-label">{label}</span>{path === "/alerts" && !alertsError && !alertsLoading && fetchedAt && count > 0 && <span className="sg-alert-badge" aria-label={`${count} actieve waarschuwingen`}>{count}</span>}
         </NavLink>)}
-        <span className="ms-lg-2">{user.name} · {user.role}</span>
+        <NavLink to="/account" className="btn btn-choice btn-sm ms-lg-2" onClick={() => setMenu(false)}>
+          Mijn account · {user.name}
+        </NavLink>
         <button type="button" className="btn btn-choice btn-sm" onClick={async () => {
           try { await logout(); } catch { notify("Uitloggen mislukt. Probeer opnieuw."); }
         }}>Uitloggen</button>

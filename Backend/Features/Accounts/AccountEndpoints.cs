@@ -30,6 +30,7 @@ public sealed class DashboardClaims(UserManager<DashboardUser> users, IOptions<I
 public static class AccountEndpoints
 {
     internal const string PasswordReady = "dashboard:password-ready";
+    public sealed record ProfileInput(string Name, string Email, string? CurrentPassword);
     public sealed record PasswordChange(string CurrentPassword, string NewPassword);
     public sealed record LoginInput(string Email, string Password);
     public sealed record UserInput(string Name, string Email, string Role, string? Password);
@@ -86,6 +87,15 @@ public static class AccountEndpoints
 
         auth.MapPost("/first-password", ChangeFirstPassword).RequireAuthorization("SignedIn");
 
+        var profile = app.MapGroup("/api/account").RequireAuthorization();
+        profile.MapPut("/profile", UpdateProfile);
+        profile.MapPost("/password", async (PasswordChange input, ClaimsPrincipal actor,
+            UserManager<DashboardUser> users, SignInManager<DashboardUser> signIn) =>
+        {
+            var user = await users.GetUserAsync(actor);
+            return user is null ? Results.Unauthorized() : await ChangePassword(user, input, users, signIn);
+        });
+
         var accounts = app.MapGroup("/api/management/users").RequireAuthorization("Management");
         accounts.MapGet("/", async (UserManager<DashboardUser> users, CancellationToken ct) =>
             Results.Ok((await users.Users.AsNoTracking().OrderBy(u => u.DisplayName).ToListAsync(ct)).Select(View)));
@@ -102,21 +112,57 @@ public static class AccountEndpoints
         });
     }
 
+    private static async Task<IResult> UpdateProfile(ProfileInput input, ClaimsPrincipal actor,
+        UserManager<DashboardUser> users, SignInManager<DashboardUser> signIn)
+    {
+        var user = await users.GetUserAsync(actor);
+        if (user is null) return Results.Unauthorized();
+        var name = input.Name?.Trim();
+        var email = input.Email?.Trim();
+        if (string.IsNullOrEmpty(name) || name.Length > 60 || string.IsNullOrEmpty(email)
+            || email.Length > 120 || !new EmailAddressAttribute().IsValid(email))
+            return Results.BadRequest(new { message = "Controleer je naam en e-mailadres." });
+
+        if (!string.Equals(user.Email, email, StringComparison.Ordinal))
+        {
+            if (string.IsNullOrEmpty(input.CurrentPassword) || !await users.CheckPasswordAsync(user, input.CurrentPassword))
+                return Results.BadRequest(new { message = "Vul je juiste huidige wachtwoord in om je e-mailadres te wijzigen." });
+
+            user.Email = user.UserName = email;
+            user.EmailConfirmed = false;
+            user.SecurityStamp = Guid.NewGuid().ToString();
+        }
+
+        user.DisplayName = name;
+        var result = await users.UpdateAsync(user);
+        if (!result.Succeeded)
+            return Results.Conflict(new { message = "Opslaan mislukt. Controleer of het e-mailadres beschikbaar is en vernieuw zo nodig de pagina." });
+
+        await signIn.RefreshSignInAsync(user);
+        return Results.Ok(View(user));
+    }
+
     private static async Task<IResult> ChangeFirstPassword(PasswordChange input, ClaimsPrincipal actor,
         UserManager<DashboardUser> users, SignInManager<DashboardUser> signIn)
     {
         var user = await users.GetUserAsync(actor);
         if (user is null) return Results.Unauthorized();
         if (!user.MustChangePassword) return Results.Conflict();
+        return await ChangePassword(user, input, users, signIn);
+    }
+
+    private static async Task<IResult> ChangePassword(DashboardUser user, PasswordChange input,
+        UserManager<DashboardUser> users, SignInManager<DashboardUser> signIn)
+    {
         if (string.IsNullOrEmpty(input.CurrentPassword) || string.IsNullOrEmpty(input.NewPassword)
             || input.CurrentPassword == input.NewPassword)
-            return Results.BadRequest(new { message = "Kies een nieuw wachtwoord dat verschilt van het tijdelijke wachtwoord." });
+            return Results.BadRequest(new { message = "Kies een nieuw wachtwoord dat verschilt van je huidige wachtwoord." });
 
         // Identity saves the flag, new hash and security stamp together on success.
         user.MustChangePassword = false;
         var result = await users.ChangePasswordAsync(user, input.CurrentPassword, input.NewPassword);
         if (!result.Succeeded)
-            return Results.BadRequest(new { message = "Controleer je tijdelijke wachtwoord en de eisen voor je nieuwe wachtwoord." });
+            return Results.BadRequest(new { message = "Controleer je huidige wachtwoord en de eisen voor je nieuwe wachtwoord." });
 
         await signIn.RefreshSignInAsync(user);
         return Results.NoContent();

@@ -1,3 +1,4 @@
+import Account from "./pages/Account.jsx";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Shell from "./components/Shell.jsx";
 import { useApp } from "./context/AppContext.jsx";
@@ -12,6 +13,7 @@ export default function App() { return <Shell><Routes>
   <Route path="/" element={<Dashboard/>} />
   <Route path="/sensors" element={<Sensors/>} />
   <Route path="/alerts" element={<Alerts/>} />
+  <Route path="/account" element={<Account/>} />
   <Route path="/settings" element={<Settings/>} />
   <Route path="/management" element={<ManageOnly><Management/></ManageOnly>} />
   <Route path="*" element={<main className="container container-main page"><h1>Pagina niet gevonden</h1><p>Deze pagina bestaat niet.</p><a className="btn btn-green" href="/">Terug naar dashboard</a></main>} />

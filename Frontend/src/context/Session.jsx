@@ -114,5 +114,5 @@ export default function SessionGate({ children }) {
     </section>
   </main>;
   if (user.mustChangePassword) return <FirstPasswordDialog email={user.email} refresh={refresh} logout={logout} />;
-  return <Session.Provider value={{ user, logout }}>{children}</Session.Provider>;
+  return <Session.Provider value={{ user, logout, updateProfile: setUser }}>{children}</Session.Provider>;
 }
