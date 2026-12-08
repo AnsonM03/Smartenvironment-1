@@ -234,7 +234,8 @@ export default function Management() {
           <form onSubmit={saveUser}>
             <div className="modal-body">
               {editor.mode === "new" && <>
-                <label className="form-label" htmlFor="new-password">Wachtwoord</label>
+                <label className="form-label" htmlFor="new-password">{form.role === "Viewer" ? "Tijdelijk wachtwoord" : "Wachtwoord"}</label>
+                {form.role === "Viewer" && <p className="hint">De Viewer kiest bij de eerste login een eigen wachtwoord.</p>}
                 <input className="form-control" id="new-password" type="password" autoComplete="new-password" minLength={12}
                   required value={form.password || ""} onChange={event => setForm({ ...form, password: event.target.value })} />
                 <p className="hint">Minimaal 12 tekens met een hoofdletter, kleine letter, cijfer en speciaal teken.</p>

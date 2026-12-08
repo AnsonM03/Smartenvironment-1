@@ -9,6 +9,7 @@ namespace Backend.Features.Accounts;
 
 public sealed class DashboardUser : IdentityUser
 {
+    public bool MustChangePassword { get; set; }
     [MaxLength(60)] public string DisplayName { get; set; } = "";
     [MaxLength(10)] public string DashboardRole { get; set; } = "Viewer";
 }
@@ -20,12 +21,16 @@ public sealed class DashboardClaims(UserManager<DashboardUser> users, IOptions<I
     {
         var identity = await base.GenerateClaimsAsync(user);
         identity.AddClaim(new Claim(Options.ClaimsIdentity.RoleClaimType, user.DashboardRole));
+        if (!user.MustChangePassword)
+            identity.AddClaim(new Claim(AccountEndpoints.PasswordReady, "true"));
         return identity;
     }
 }
 
 public static class AccountEndpoints
 {
+    internal const string PasswordReady = "dashboard:password-ready";
+    public sealed record PasswordChange(string CurrentPassword, string NewPassword);
     public sealed record LoginInput(string Email, string Password);
     public sealed record UserInput(string Name, string Email, string Role, string? Password);
     public static void AddDashboardIdentity(this IServiceCollection services, IWebHostEnvironment env)
@@ -48,12 +53,16 @@ public static class AccountEndpoints
             options.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
         });
         services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.Zero);
+        var dashboardAccess = new AuthorizationPolicyBuilder().RequireAuthenticatedUser()
+            .RequireClaim(PasswordReady, "true").Build();
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-            .AddPolicy("Management", policy => policy.RequireRole("Owner", "Admin"));
+            .SetDefaultPolicy(dashboardAccess)
+            .AddPolicy("SignedIn", policy => policy.RequireAuthenticatedUser())
+            .SetFallbackPolicy(dashboardAccess)
+            .AddPolicy("Management", policy => policy.Combine(dashboardAccess).RequireRole("Owner", "Admin"));
     }
 
-    private static object View(DashboardUser u) => new { u.Id, name = u.DisplayName, u.Email, role = u.DashboardRole, locked = u.DashboardRole == "Owner" };
+    private static object View(DashboardUser u) => new { u.Id, name = u.DisplayName, u.Email, u.MustChangePassword, role = u.DashboardRole, locked = u.DashboardRole == "Owner" };
 
     public static void MapDashboardAccounts(this WebApplication app)
     {
@@ -65,7 +74,7 @@ public static class AccountEndpoints
             return result.Succeeded ? Results.NoContent() : Results.Unauthorized();
         }).AllowAnonymous();
         auth.MapGet("/me", async (ClaimsPrincipal actor, UserManager<DashboardUser> users) =>
-            await users.GetUserAsync(actor) is { } user ? Results.Ok(View(user)) : Results.Unauthorized());
+            await users.GetUserAsync(actor) is { } user ? Results.Ok(View(user)) : Results.Unauthorized()).RequireAuthorization("SignedIn");
         auth.MapPost("/logout", async (ClaimsPrincipal actor, UserManager<DashboardUser> users, SignInManager<DashboardUser> signIn) =>
         {
             var user = await users.GetUserAsync(actor);
@@ -73,7 +82,9 @@ public static class AccountEndpoints
                 return Results.Conflict();
             await signIn.SignOutAsync();
             return Results.NoContent();
-        });
+        }).RequireAuthorization("SignedIn");
+
+        auth.MapPost("/first-password", ChangeFirstPassword).RequireAuthorization("SignedIn");
 
         var accounts = app.MapGroup("/api/management/users").RequireAuthorization("Management");
         accounts.MapGet("/", async (UserManager<DashboardUser> users, CancellationToken ct) =>
@@ -91,6 +102,26 @@ public static class AccountEndpoints
         });
     }
 
+    private static async Task<IResult> ChangeFirstPassword(PasswordChange input, ClaimsPrincipal actor,
+        UserManager<DashboardUser> users, SignInManager<DashboardUser> signIn)
+    {
+        var user = await users.GetUserAsync(actor);
+        if (user is null) return Results.Unauthorized();
+        if (!user.MustChangePassword) return Results.Conflict();
+        if (string.IsNullOrEmpty(input.CurrentPassword) || string.IsNullOrEmpty(input.NewPassword)
+            || input.CurrentPassword == input.NewPassword)
+            return Results.BadRequest(new { message = "Kies een nieuw wachtwoord dat verschilt van het tijdelijke wachtwoord." });
+
+        // Identity saves the flag, new hash and security stamp together on success.
+        user.MustChangePassword = false;
+        var result = await users.ChangePasswordAsync(user, input.CurrentPassword, input.NewPassword);
+        if (!result.Succeeded)
+            return Results.BadRequest(new { message = "Controleer je tijdelijke wachtwoord en de eisen voor je nieuwe wachtwoord." });
+
+        await signIn.RefreshSignInAsync(user);
+        return Results.NoContent();
+    }
+
     private static bool Editable(ClaimsPrincipal actor, DashboardUser user) =>
         user.DashboardRole != "Owner" && (actor.IsInRole("Owner") || user.DashboardRole == "Viewer");
 
@@ -102,7 +133,7 @@ public static class AccountEndpoints
         if (string.IsNullOrWhiteSpace(input.Name) || input.Name.Trim().Length > 60 || string.IsNullOrEmpty(email)
             || email.Length > 120 || !new EmailAddressAttribute().IsValid(email))
             return Results.BadRequest(new { message = "Controleer de naam en het e-mailadres." });
-        var user = id is null ? new DashboardUser() : await users.FindByIdAsync(id);
+        var user = id is null ? new DashboardUser { MustChangePassword = input.Role == "Viewer" } : await users.FindByIdAsync(id);
         if (user is null) return Results.NotFound();
         if (!Editable(actor, user)) return Results.Forbid();
         user.DisplayName = input.Name.Trim();
