@@ -1,3 +1,4 @@
+using Backend.Features.Accounts;
 using Backend.Features.Metingen;
 using Backend.Features.UrbanSense;
 using Microsoft.Data.SqlClient;
@@ -64,9 +65,36 @@ var databaseConnection = builder.Configuration
 builder.Services.AddDbContext<SmartEnvironmentDbContext>(options =>
     options.UseSqlServer(databaseConnection));
 
+builder.Services.AddDashboardIdentity(builder.Environment);
 var app = builder.Build();
 
+if (args.Contains("--create-owner"))
+{
+    await AccountEndpoints.CreateOwnerAsync(app.Services);
+    return;
+}
+
+app.UseExceptionHandler(handler => handler.Run(context =>
+    Results.Problem(statusCode: 500, title: "De aanvraag kon niet worden verwerkt.").ExecuteAsync(context)));
+
 app.UseCors("Frontend");
+app.UseAuthentication();
+app.UseAuthorization();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method)
+            && context.Request.Headers["X-Dashboard-Request"] != "1")
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+    }
+    await next();
+});
+app.MapDashboardAccounts();
 
 app.MapGet("/", () => Results.Ok(new
 {

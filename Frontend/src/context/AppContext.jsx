@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { MANAGEMENT_USERS } from "../data/appDefaults.js";
+import { useSession } from "./Session.jsx";
 import { apiRequest } from "../api/client.js";
 import { mapDatabaseZones } from "../lib/zone-settings.js";
 
@@ -16,15 +16,14 @@ function initialValue() {
     saved = JSON.parse(savedValue);
   } catch { /* use initial values */ }
   return {
-    users: saved && Array.isArray(saved.users) ? saved.users : structuredClone(MANAGEMENT_USERS),
     theme: saved?.theme === "dark" ? "dark" : "light",
     notifications: saved?.notifications !== false,
     refreshInterval: saved?.refreshInterval || "60",
-    role: saved?.role || localStorage.getItem(LEGACY_ROLE_KEY) || "owner",
     zones: {},
   };
 }
 export function AppProvider({ children }) {
+  const { user } = useSession();
   const [data, setData] = useState(initialValue);
   const [message, setMessage] = useState("");
   const [zoneConfigurationError, setZoneConfigurationError] = useState("");
@@ -64,8 +63,8 @@ export function AppProvider({ children }) {
   }, []);
   useEffect(() => { if (!message) return undefined; const timer = setTimeout(() => setMessage(""), 3300); return () => clearTimeout(timer); }, [message]);
   const value = useMemo(() => ({
-    data, setData, notify, zoneConfigurationError,
-  }), [data, notify, zoneConfigurationError]);
+    data: { ...data, role: user.role.toLowerCase() }, setData, message, notify, zoneConfigurationError,
+  }), [data, user.role, message, notify, zoneConfigurationError]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useApp() {

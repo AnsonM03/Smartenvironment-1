@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { apiRequest } from "../api/client.js";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "../context/AppContext.jsx";
 import { Modal, PageIntro, SelectionBar } from "../components/Common.jsx";
 
 const blankUser = { name: "", email: "", role: "Viewer" };
 
 export default function Management() {
-  const { data, setData, notify } = useApp();
+  const { data, notify } = useApp();
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
   const [selectedUsers, setSelectedUsers] = useState([]);
@@ -14,14 +15,24 @@ export default function Management() {
   const [form, setForm] = useState(blankUser);
   const [error, setError] = useState("");
 
+  const [accounts, setAccounts] = useState([]);
+  const [listError, setListError] = useState("");
+  const [loading, setLoading] = useState(true);
+  async function refreshAccounts() {
+    try { setAccounts(await apiRequest("/management/users")); setListError(""); }
+    catch (e) { setAccounts([]); setListError(e.message); }
+    finally { setLoading(false); }
+  }
+  useEffect(() => { refreshAccounts(); }, []);
+
   const isOwner = data.role === "owner";
   const canEdit = user => !user.locked && (isOwner || user.role === "Viewer");
   const users = useMemo(
-    () => data.users.filter(user =>
+    () => accounts.filter(user =>
       (role === "all" || user.role === role)
       && `${user.name} ${user.email}`.toLowerCase().includes(query.trim().toLowerCase())
     ),
-    [data.users, role, query]
+    [accounts, role, query]
   );
   const pages = Math.max(1, Math.ceil(users.length / 7));
   const currentPage = Math.min(page, pages);
@@ -45,53 +56,36 @@ export default function Management() {
     setError("");
   }
 
-  function deleteUsers(ids) {
-    const deletable = data.users.filter(user => ids.includes(user.id) && canEdit(user));
-    if (!deletable.length) return notify("Geen verwijderbare gebruikers geselecteerd.");
-    if (!window.confirm(`${deletable.length} demo-gebruiker(s) verwijderen?`)) return;
-
-    const gone = deletable.map(user => user.id);
-    setData(previous => ({ ...previous, users: previous.users.filter(user => !gone.includes(user.id)) }));
-    setSelectedUsers(previous => previous.filter(id => !gone.includes(id)));
-    notify(`${deletable.length} gebruiker(s) verwijderd.`);
+  async function deleteUsers(ids) {
+    const targets = accounts.filter(user => ids.includes(user.id) && canEdit(user));
+    if (!targets.length || !window.confirm(`${targets.length} gebruiker(s) verwijderen?`)) return;
+    let removed = 0;
+    try {
+      for (const user of targets) {
+        await apiRequest(`/management/users/${encodeURIComponent(user.id)}`, { method: "DELETE" });
+        removed++;
+      }
+      notify(`${removed} gebruiker(s) verwijderd.`);
+    } catch (e) { notify(`${removed} verwijderd. ${e.message}`); }
+    setSelectedUsers([]);
+    await refreshAccounts();
   }
 
-  function saveUser(event) {
+  async function saveUser(event) {
     event.preventDefault();
-    const name = form.name.trim();
-    const email = form.email.trim().toLowerCase();
-    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return setError("Vul een naam en een geldig e-mailadres in.");
-    }
-    if (data.users.some(user => user.email.toLowerCase() === email && user.id !== editor.id)) {
-      return setError("Dit e-mailadres bestaat al.");
-    }
-
-    if (editor.mode === "new") {
-      const user = {
-        id: `u-${crypto.randomUUID?.() || Date.now()}`,
-        name,
-        email,
-        role: isOwner ? form.role : "Viewer"
-      };
-      setData(previous => ({ ...previous, users: [...previous.users, user] }));
-      notify(`${name} toegevoegd (demo).`);
-    } else {
-      const user = data.users.find(item => item.id === editor.id);
-      if (!user || !canEdit(user)) return setError("Je hebt geen toestemming voor deze wijziging.");
-      setData(previous => ({
-        ...previous,
-        users: previous.users.map(item => item.id === editor.id
-          ? { ...item, name, email, role: isOwner ? form.role : item.role }
-          : item)
-      }));
-      notify("Gebruiker bijgewerkt (demo).");
-    }
-
+    const newAccount = editor.mode === "new";
+    try {
+      await apiRequest(newAccount ? "/management/users" : `/management/users/${encodeURIComponent(editor.id)}`, {
+        method: newAccount ? "POST" : "PUT", body: form
+      });
+    } catch (e) { setError(e.message); return; }
     setEditor(null);
+    setForm(blankUser);
     setQuery("");
     setRole("all");
     setPage(1);
+    await refreshAccounts();
+    notify(newAccount ? "Gebruiker toegevoegd." : "Gebruiker bijgewerkt.");
   }
 
   return (
@@ -132,6 +126,8 @@ export default function Management() {
             }}
           />
         </div>
+        {loading && <p role="status">Gebruikers laden…</p>}
+        {listError && <p role="alert">{listError} <button type="button" onClick={refreshAccounts}>Opnieuw laden</button></p>}
         <SelectionBar
           count={selectedUsers.length}
           noun="gebruikers"
@@ -141,7 +137,7 @@ export default function Management() {
           <button
             type="button"
             className="btn btn-outline-danger btn-sm"
-            disabled={!selectedUsers.some(id => data.users.some(user => user.id === id && canEdit(user)))}
+            disabled={!selectedUsers.some(id => accounts.some(user => user.id === id && canEdit(user)))}
             onClick={() => deleteUsers(selectedUsers)}
           >
             Verwijder geselecteerde
@@ -237,7 +233,12 @@ export default function Management() {
         <Modal title={editor.mode === "new" ? "Nieuwe gebruiker" : "Gebruiker wijzigen"} onClose={() => setEditor(null)}>
           <form onSubmit={saveUser}>
             <div className="modal-body">
-              <p className="hint">Deze gegevens worden alleen in de browser bewaard (demo).</p>
+              {editor.mode === "new" && <>
+                <label className="form-label" htmlFor="new-password">Wachtwoord</label>
+                <input className="form-control" id="new-password" type="password" autoComplete="new-password" minLength={12}
+                  required value={form.password || ""} onChange={event => setForm({ ...form, password: event.target.value })} />
+                <p className="hint">Minimaal 12 tekens met een hoofdletter, kleine letter, cijfer en speciaal teken.</p>
+              </>}
               <label className="form-label" htmlFor="user-name">Naam</label>
               <input
                 id="user-name"
