@@ -160,7 +160,7 @@ namespace Backend.Features.Metingen
                 return Results.Ok(new ApiDeviceDto(
                     device.Id, device.Name, device.ZoneId, zone.Name,
                     device.PositionX, device.PositionY));
-            });
+            }).RequireAuthorization("Management");
 
             group.MapPut("/zones/{zoneName}", async (
                 string zoneName,
@@ -196,7 +196,7 @@ namespace Backend.Features.Metingen
 
                 await db.SaveChangesAsync(cancellationToken);
                 return Results.Ok(ToZoneDeviceDto(zone));
-            });
+            }).RequireAuthorization("Management");
 
             group.MapDelete("/zones/{zoneName}", async (
                 string zoneName,
@@ -213,7 +213,7 @@ namespace Backend.Features.Metingen
                 db.Zones.Remove(zone);
                 await db.SaveChangesAsync(cancellationToken);
                 return Results.NoContent();
-            });
+            }).RequireAuthorization("Management");
 
 
             group.MapGet("/actueel", async (

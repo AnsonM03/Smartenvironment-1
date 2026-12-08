@@ -1,4 +1,5 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useSession } from "../context/Session.jsx";
+import { Link, NavLink } from "react-router-dom";
 import { useState } from "react";
 import { useMeasurementAlerts } from "../context/MeasurementAlertsContext.jsx";
 import { useApp } from "../context/AppContext.jsx";
@@ -12,9 +13,9 @@ const ICONS = {
 };
 const links = [["/", "Dashboard", "dashboard"], ["/sensors", "Sensordata", "sensors"], ["/alerts", "Waarschuwingen", "alerts"], ["/settings", "Instellingen", "settings"], ["/management", "Beheer", "management"]];
 export default function Shell({ children }) {
-  const { data, setData, message, zoneConfigurationError } = useApp();
+  const { data, notify, message, zoneConfigurationError } = useApp();
   const [menu, setMenu] = useState(false);
-  const navigate = useNavigate();
+  const { user, logout } = useSession();
   const { alerts, error: alertsError, loading: alertsLoading, fetchedAt } = useMeasurementAlerts();
   const count = alerts.filter(alert => alert.state !== "resolved").length;
   return <>
@@ -25,7 +26,12 @@ export default function Shell({ children }) {
         {links.filter(([path]) => path !== "/management" || canManage(data.role)).map(([path, label, icon]) => <NavLink key={path} to={path} end={path === "/"} onClick={() => setMenu(false)} data-tooltip={label} aria-label={label} className={({ isActive }) => `nav-link sg-nav-link ${isActive ? "active" : ""}`}>
           <svg className="nav-icon" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[icon]}</svg><span className="sg-nav-label">{label}</span>{path === "/alerts" && !alertsError && !alertsLoading && fetchedAt && count > 0 && <span className="sg-alert-badge" aria-label={`${count} actieve waarschuwingen`}>{count}</span>}
         </NavLink>)}
-        <select className="role-picker ms-lg-1" value={data.role} aria-label="Demo-gebruikersrol, geen echte authenticatie" onChange={e => { const role = e.target.value; setData(prev => ({ ...prev, role })); if (!canManage(role) && location.pathname === "/management") navigate("/"); }}><option value="owner">Mark — Owner</option><option value="admin">Liam — Beheerder</option><option value="user">Sanne — Gebruiker</option></select>
+        <NavLink to="/account" className="btn btn-choice btn-sm ms-lg-2" onClick={() => setMenu(false)}>
+          Mijn account · {user.name}
+        </NavLink>
+        <button type="button" className="btn btn-choice btn-sm" onClick={async () => {
+          try { await logout(); } catch { notify("Uitloggen mislukt. Probeer opnieuw."); }
+        }}>Uitloggen</button>
       </div></div></div></nav></header>
       {zoneConfigurationError && <div className="container pt-3"><p className="alert alert-danger" role="alert">{zoneConfigurationError}</p></div>}
     {children}
