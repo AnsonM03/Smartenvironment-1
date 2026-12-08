@@ -4,8 +4,6 @@
 */
 
 
-/* Smart Greenhouse — prototype stylesheet */
-
 :root {
   color-scheme: light;
   --bg: #f2f3ed;
@@ -466,7 +464,7 @@ p { max-width: 78ch; }
 
 .back:hover { color: var(--accent); }
 
-.demo-tag {
+.page-badge {
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--edge);
@@ -871,22 +869,6 @@ hr {
   max-width: 650px;
   font-size: 1.02rem;
   margin-bottom: 24px;
-}
-
-.prototype-note {
-  border-left: 3px solid var(--edge);
-  padding: 4px 0 4px 16px;
-  color: var(--muted);
-}
-
-.prototype-note strong {
-  color: var(--text);
-  font-size: .9rem;
-}
-
-.prototype-note p {
-  margin: 4px 0 0;
-  font-size: .88rem;
 }
 
 .severity-danger {
@@ -1401,13 +1383,11 @@ body[data-theme="dark"] .hero-visual-label { color: #28523b; }
 .feature small { font-size: .86rem; }
 .feature .arrow { margin-left: auto; display: grid; place-items: center; flex: 0 0 35px; width: 35px; height: 35px; border: 1px solid var(--edge); border-radius: 9px; background: var(--surface-raised); color: var(--accent); font-size: 0; }
 .feature .arrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.prototype-note { border: 1px solid var(--edge); border-radius: 12px; padding: 15px 18px; background: var(--surface); color: var(--text); }
-.prototype-note p { margin-bottom: 0; }
 
 /* Forms, panels and buttons: modern flat elements sitting above the background. */
 .panel { padding: clamp(16px,2vw,25px); background: var(--surface); border: 1px solid var(--edge); border-radius: 15px; box-shadow: var(--shadow-strong); }
 .panel.mb-4 { margin-bottom: 18px !important; }
-.demo-tag { display: inline-flex; align-items: center; padding: 7px 11px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface-raised); color: var(--accent); font-weight: 690; font-size: .77rem; }
+.page-badge { display: inline-flex; align-items: center; padding: 7px 11px; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface-raised); color: var(--accent); font-weight: 690; font-size: .77rem; }
 .btn { min-height: 39px; padding: 7px 13px; border-radius: 9px; font-weight: 620; font-size: .9rem; }
 .btn:hover { transform: none; }
 .btn-choice, .back { color: var(--text); background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--shadow-small); }
@@ -1975,4 +1955,43 @@ body[data-theme="dark"] .custom-period-modal .btn-close {
     width: 100%;
     min-width: 0;
   }
+}
+
+body .alerts-panel {
+  padding: 8px 18px;
+}
+
+body .alerts-panel .warning-card {
+  align-items: center;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+body .alerts-panel .warning-card:first-of-type { padding-top: 18px; }
+body .alerts-panel .warning-card:last-of-type { padding-bottom: 18px; }
+body .alerts-panel .alert-select { align-self: center; margin-top: 0; }
+body .alerts-panel .warning-card > .actions { align-self: center; }
+
+.alert-pagination {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--edge);
+  padding: 14px 0 6px;
+}
+
+.alert-pagination .btn:first-child { justify-self: start; }
+.alert-pagination .btn:last-child { justify-self: end; }
+
+.alert-pagination span {
+  color: var(--muted);
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+@media (max-width: 420px) {
+  .alert-pagination { gap: 6px; }
+  .alert-pagination .btn { padding-inline: 8px; }
 }

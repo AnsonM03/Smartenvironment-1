@@ -4,6 +4,18 @@
     gap: 20px;
 }
 
+.sensor-linked-alert {
+    scroll-margin-top: 1rem;
+}
+
+.sensor-linked-alert-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
 .alert-detail-status {
     display: flex;
     flex-wrap: wrap;

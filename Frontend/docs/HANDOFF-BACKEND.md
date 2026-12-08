@@ -1,8 +1,8 @@
 # Handoff voor de backendgroep
 
-## Wat is React / wat nog niet
+## Huidige koppeling
 
-React Router regelt `/`, `/sensors`, `/alerts`, `/management` en `/settings` in één SPA. De datalaag is **demo** en gebruikt een React-context. De gedeelde `src/api/client.js` maakt echte requests mogelijk zodra de juiste routes bestaan.
+React Router regelt `/`, `/sensors`, `/alerts`, `/management` en `/settings` in één SPA. Zones, meetpunten, actuele metingen, meetgeschiedenis en waarschuwingen worden uit de ASP.NET Core-backend opgehaald. Zone-instellingen en sensorposities worden via de API opgeslagen. Beheeraccounts en de rolkeuze worden nog lokaal in de browser bewaard.
 
 ## Samen afspreken vóór koppelen
 
@@ -13,8 +13,6 @@ React Router regelt `/`, `/sensors`, `/alerts`, `/management` en `/settings` in 
 5. Tijdstempels in UTC of lokale tijd? Sensorstatus en historische gegevens moeten overeenkomen.
 6. Hoe worden loading, empty, error en unauthorized responses getoond? Gebruik AbortController bij datafetches.
 
-## Aanpak
+## Resterende afstemming
 
-Maak voor elke domeingroep `src/api/<domein>.js` met functions als `get...`, `save...`, `delete...` op basis van de **bevestigde** API-routes. Laat components niet rechtstreeks `fetch` gebruiken. Voeg hooks toe met `useEffect` en cleanup om data uit API op te halen. Gebruik voor CRUD lokale schermstate (`busy`, `error`, `success`) en laad daarna data opnieuw. Verwijder demo-data alleen voor domeinen met werkende server-implementatie.
-
-**Belangrijk:** Er zit geen C# backend in de ontvangen `Frontend.zip`. Deze React-map is daarom geen werkende backendkoppeling.
+Stem eventuele wijzigingen aan API-routes en DTO's af met het backendteam. Voeg echte authenticatie en server-side autorisatie toe voordat beheeraccounts of rolchecks als productiebeveiliging worden gebruikt. Gebruik `AbortController` voor nieuwe datarequests en toon laad-, lege- en foutstatussen expliciet.
