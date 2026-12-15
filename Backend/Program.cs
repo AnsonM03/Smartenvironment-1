@@ -8,13 +8,17 @@ DotNetEnv.Env.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
-var baseUrl = builder.Configuration["URBAN_SENSE_BASE_URL"];
-var apiKey = builder.Configuration["URBAN_SENSE_API_KEY"];
-var connectionString = builder.Configuration["DB_CONNECTION"];
+var isTesting = builder.Environment.IsEnvironment("Testing");
+var baseUrl = isTesting
+    ? "https://urban-sense.invalid"
+    : builder.Configuration["URBAN_SENSE_BASE_URL"];
+var apiKey = isTesting
+    ? "test-key"
+    : builder.Configuration["URBAN_SENSE_API_KEY"];
 
-if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var apiUri)
+if (!isTesting && (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var apiUri)
     || apiUri.Scheme != "https"
-    || string.IsNullOrWhiteSpace(apiKey))
+    || string.IsNullOrWhiteSpace(apiKey)))
 {
     throw new InvalidOperationException(
         "Stel URBAN_SENSE_BASE_URL (https) en URBAN_SENSE_API_KEY in.");
@@ -50,16 +54,17 @@ builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy =>
     {
         policy
-            .WithOrigins("http://localhost:3000")
+            .WithOrigins("http://localhost:3000", "http://localhost:5173")
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
 });
 
-var databaseConnection = builder.Configuration
-    .GetConnectionString("SmartEnvironmentDatabase")
-    ?? throw new InvalidOperationException(
-        "De verbindingsstring SmartEnvironmentDatabase ontbreekt.");
+var databaseConnection = isTesting
+    ? "Data Source=:memory:"
+    : builder.Configuration.GetConnectionString("SmartEnvironmentDatabase")
+        ?? throw new InvalidOperationException(
+            "De verbindingsstring SmartEnvironmentDatabase ontbreekt.");
 
 builder.Services.AddDbContext<SmartEnvironmentDbContext>(options =>
     options.UseSqlServer(databaseConnection));
@@ -71,7 +76,8 @@ app.UseCors("Frontend");
 app.MapGet("/", () => Results.Ok(new
 {
     bericht = "Smart Environment backend werkt!"
-}));
+}))
+.AllowAnonymous();
 
 if (app.Environment.IsDevelopment())
 {
@@ -120,4 +126,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+    public partial class Program;
 
