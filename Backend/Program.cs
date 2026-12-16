@@ -112,5 +112,12 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapUrbanEndpoints();
+app.MapSmartEnvEndpoints();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapUrbanImportEndpoints();
+}
+
 app.Run();
 
