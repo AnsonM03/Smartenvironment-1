@@ -7,11 +7,11 @@ namespace Backend.Features.Metingen
         string DeviceName,
         int MsgCount,
         DateTime Timestamp,
-        double Temperature,
+        double? Temperature,
         string TemperatureUnit,
-        double Pressure,
+        double? Pressure,
         string PressureUnit,
-        double Humidity,
+        double? Humidity,
         string HumidityUnit
     );
     // Alles wat kan worden opgehaald uit de database
@@ -22,11 +22,27 @@ namespace Backend.Features.Metingen
         string DeviceId,
         string DeviceName,
         DateTime TimestampUtc,
-        double Temperature,
+        double? Temperature,
         string TemperatureUnit,
-        double Humidity,
+        double? Humidity,
         string HumidityUnit,
-        double Pressure,
+        double? Pressure,
         string PressureUnit
     );
+
+    public record LatestSensorMeasurementDto
+    (
+        string DeviceId,
+        string SensorName,
+        string MeasurementType,
+        double? Value,
+        string Unit,
+        DateTime? TimestampUtc,
+        string? GreenhouseName,
+        string? ZoneName,
+        string Status
+    )
+    {
+        public double? StaleAfterMinutes { get; init; }
+    }
 }

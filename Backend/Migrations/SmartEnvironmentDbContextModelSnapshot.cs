@@ -32,6 +32,12 @@ namespace Backend.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<double?>("PositionX")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("PositionY")
+                        .HasColumnType("float");
+
                     b.Property<int?>("ZoneId")
                         .HasColumnType("int");
 
@@ -53,13 +59,13 @@ namespace Backend.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<double>("Humidity")
+                    b.Property<double?>("Humidity")
                         .HasColumnType("float");
 
-                    b.Property<double>("Pressure")
+                    b.Property<double?>("Pressure")
                         .HasColumnType("float");
 
-                    b.Property<double>("Temperature")
+                    b.Property<double?>("Temperature")
                         .HasColumnType("float");
 
                     b.Property<DateTime>("TimestampUtc")
@@ -80,6 +86,9 @@ namespace Backend.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("GreenhouseName")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Name")
                         .IsRequired()

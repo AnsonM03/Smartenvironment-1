@@ -1,0 +1,103 @@
+/* React-specific layout hooks over the original Smart Greenhouse stylesheet. */
+body { min-width: 320px; }
+#root { min-height: 100vh; display: flex; flex-direction: column; }
+#root > .footer { margin-top: auto; }
+.react-toast {
+  position: fixed; bottom: 20px; right: 20px; z-index: 1400;
+  padding: 14px 20px; border: 1px solid var(--edge); border-radius: 12px;
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow-strong);
+  max-width: min(440px, calc(100vw - 32px));
+}
+/* Original Bootstrap modal geometry, with React controlling opening and closing.
+   The overlay never scrolls: the content area scrolls beneath fixed modal header/footer. */
+.react-modal-layer {
+  position: fixed; inset: 0; z-index: 1100; display: flex !important;
+  justify-content: center; align-items: center;
+  overflow: hidden; padding: 28px 18px;
+  background: rgba(15, 23, 18, .56);
+}
+.react-modal-layer .modal-dialog {
+  flex: 0 1 auto; margin: 0; width: min(100%, 540px);
+  max-width: 540px; max-height: calc(100dvh - 56px);
+  min-height: 0; height: auto; pointer-events: auto;
+}
+.react-modal-layer .modal-dialog.modal-xl {
+  width: min(1520px, calc(100vw - 112px));
+  max-width: min(1520px, calc(100vw - 112px));
+}
+.react-modal-layer .modal-dialog .modal-content {
+  width: 100%; max-height: calc(100dvh - 56px); min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--edge); border-radius: 16px;
+  box-shadow: var(--shadow-strong);
+}
+.react-modal-layer .modal-header,
+.react-modal-layer .modal-footer { flex-shrink: 0; border-color: var(--edge); padding: 22px 24px; }
+.react-modal-layer .modal-title { font-size: 1.45rem; color: var(--text); font-weight: 750; }
+.react-modal-layer .modal-body {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); color: var(--text); padding: 22px 24px;
+}
+.react-modal-layer .modal-footer { gap: 10px; }
+.react-modal-layer .btn-close { flex-shrink: 0; }
+body[data-theme="dark"] .react-modal-layer .btn-close { filter: invert(1); }
+body[data-theme="dark"] .react-modal-layer .modal-content,
+body[data-theme="dark"] .react-modal-layer .modal-body { background: var(--surface); color: var(--text); }
+.react-modal-layer .form-label { display: block; width: 100%; }
+.react-modal-layer .form-label > input,
+.react-modal-layer .form-label > select { margin-top: 6px; }
+.react-actions-wrap { position: relative; display: inline-flex; }
+.react-actions-menu { position: fixed; right: auto; width: 180px; z-index: 1300; min-width: 156px; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--edge); border-radius: 11px; box-shadow: var(--shadow-strong); padding: 5px; }
+.react-actions-menu .sensor-actions-item { width: 100%; text-align: left; border: 0; background: transparent; color: var(--text); padding: 9px 13px; }
+.react-actions-menu .sensor-actions-item:hover, .react-actions-menu .sensor-actions-item:focus-visible { background: var(--surface-raised); }
+.react-tile-icon { font-size: 30px; line-height: 1.3; color: var(--accent); min-height: 38px; }
+.react-history-chart { width: 100%; height: auto; display: block; min-height: 270px; }
+.react-plot-scroll { width: 100%; overflow-x: auto; }
+.history-panel .metric-chart-grid { grid-template-columns: minmax(0, 1fr); }
+.history-panel .metric-chart { min-width: 0; }
+.history-panel .chart-metric-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.history-panel .metric-button { cursor: pointer; }
+.beheer-shortcuts:empty { display: none; }
+.wizard-sensor-row { grid-template-columns: minmax(0, 100px) minmax(0, .8fr) minmax(0, 1fr) minmax(0, auto); }
+.wizard-sensor-row label { display: flex; flex-direction: column; gap: 4px; min-width: 105px; flex: 1 1 130px; }
+.wizard-map { max-width: 720px; width: 100%; max-height: none; min-height: 260px; touch-action: none; }
+.wizard-map img { pointer-events: none; }
+.wizard-marker { touch-action: none; }
+.sensor-iso-view svg { width: 100%; height: auto; max-height: 700px; }
+.iso-sensor-pin { cursor: pointer; }
+.iso-sensor-pin:focus { outline: none; }
+.iso-sensor-pin:focus .iso-pin-dot { stroke: #f0bf55; }
+body[data-theme="dark"] .react-actions-menu { background: var(--surface); border-color: var(--edge); }
+body[data-theme="dark"] .react-tile-icon { color: #b7dbc0; }
+.react-modal-layer button:focus-visible, .react-modal-layer input:focus-visible, .react-modal-layer select:focus-visible, .react-actions-menu button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 767.98px) {
+  .react-modal-layer { padding: 10px; }
+  .react-modal-layer .modal-dialog,
+  .react-modal-layer .modal-dialog.modal-xl { margin: 0; max-width: calc(100vw - 20px); width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
+  .react-modal-layer .modal-dialog .modal-content { max-height: calc(100dvh - 20px); }
+  .react-modal-layer .modal-header, .react-modal-layer .modal-footer { padding: 14px 16px; }
+  .react-modal-layer .modal-body { padding: 16px; }
+  .react-plot-scroll svg { min-width: 530px; }
+  .react-tile-icon { font-size: 25px; }
+  .wizard-sensor-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .wizard-sensor-row strong { grid-column: 1 / -1; }
+  .warning-card { grid-template-columns: 24px minmax(0,1fr); }
+  .warning-card .actions { grid-column: 2; justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .react-toast { transition: none; } }
+
+/* Sensor names are hover/focus tooltips, not permanent map labels.
+   The original app.css also reveals selected markers, so override that
+   behavior here while keeping the selected sensor detail panel. */
+.iso-sensor-pin .iso-pin-label {
+  opacity: 0;
+  pointer-events: none;
+}
+.iso-sensor-pin:hover .iso-pin-label,
+.iso-sensor-pin:focus-visible .iso-pin-label {
+  opacity: 1;
+}
+.iso-sensor-pin.selected:not(:hover):not(:focus-visible) .iso-pin-label {
+  opacity: 0;
+}

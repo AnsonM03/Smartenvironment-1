@@ -14,6 +14,12 @@ const SCENES = {
 };
 
 export function getIsometricScene(zoneInfo) {
+<<<<<<< HEAD
+=======
+  const chosen = zoneInfo?.mapImage;
+  if (chosen === SCENES.glazen.image) return SCENES.glazen;
+  if (chosen === SCENES.folie.image) return SCENES.folie;
+>>>>>>> main
   const greenhouse = String(zoneInfo?.greenhouse ?? "").toLowerCase();
   if (greenhouse.includes("glazen")) return SCENES.glazen;
   if (greenhouse.includes("folie")) return SCENES.folie;
@@ -38,3 +44,24 @@ export function projectSensorToIsometric(location, scene) {
     y: f.y + f.widthY * x + f.lengthY * depth
   };
 }
+<<<<<<< HEAD
+=======
+
+// Inverse van de isometrische projectie. Hiermee komen de wizard-markers
+// op dezelfde positie terecht als de sensoren op de kas in Sensordata.
+export function unprojectSensorFromIsometric(point, scene) {
+  if (!scene?.floor) return null;
+  const f = scene.floor;
+  const dx = Number(point?.x) - f.x;
+  const dy = Number(point?.y) - f.y;
+  const determinant = f.widthX * f.lengthY - f.widthY * f.lengthX;
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || !determinant) return null;
+  const width = (dx * f.lengthY - dy * f.lengthX) / determinant;
+  const depth = (f.widthX * dy - f.widthY * dx) / determinant;
+  const clamp = value => Math.max(0, Math.min(100, value));
+  return {
+    x: clamp((width - .05) / .9 * 100),
+    y: clamp((1 - (depth - .05) / .9) * 100)
+  };
+}
+>>>>>>> main

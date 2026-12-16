@@ -20,7 +20,7 @@ public static class UrbanEndpoints
             HttpContext context) =>
         {
             return await VoerVerzoekUitAsync(
-                () => service.GetDeviceLatestResponseAsync(deviceId, context.RequestAborted), 
+                () => service.GetDeviceLatestResponseAsync(deviceId, context.RequestAborted),
                 context);
         });
         // Historische meetingen limit maximaal 500
@@ -31,10 +31,10 @@ public static class UrbanEndpoints
             HttpContext context) => 
         {
             var aantal = limit ?? 100;
-            if(aantal < 1 || aantal > 500)
-                {
-                    return Results.BadRequest(new { bericht = "limit moet tussen 1 en 500 liggen"});
-                }
+            if (aantal < 1 || aantal > 500)
+            {
+                return Results.BadRequest(new { bericht = "limit moet tussen 1 en 500 liggen" });
+            }
             return await VoerVerzoekUitAsync(() => service.GetDeviceTelemetryResponseAsync(deviceId, aantal, context.RequestAborted), context);
         });
 
