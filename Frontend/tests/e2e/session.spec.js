@@ -16,7 +16,8 @@ test("Vite stuurt een echte Identity-sessie door naar de testdatabase", async ({
   const readings = await request.get("/api/metingen/actueel");
   expect(readings.status()).toBe(200);
   const rows = await readings.json();
-  expect(rows).toHaveLength(6);
+  expect(rows).toHaveLength(9);
   expect(rows.filter(row => row.status === "current")).toHaveLength(3);
   expect(rows.filter(row => row.status === "stale")).toHaveLength(3);
+  expect(rows.filter(row => row.status === "missing")).toHaveLength(3);
 });

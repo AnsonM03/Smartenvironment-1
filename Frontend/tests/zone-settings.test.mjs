@@ -22,3 +22,21 @@ test("database zone settings map to the shared frontend shape", () => {
   });
   assert.deepEqual(mapDatabaseZones([]), {});
 });
+
+test("optional database zone fields map to safe empty frontend values", () => {
+  assert.deepEqual(mapDatabaseZones([{
+    id: 8,
+    name: "Kas West",
+    greenhouseName: null,
+    cropName: null,
+    mapImage: null,
+    limits: null,
+  }])["Kas West"], {
+    id: 8,
+    name: "Kas West",
+    greenhouse: "",
+    crop: "",
+    mapImage: "",
+    limits: {},
+  });
+});

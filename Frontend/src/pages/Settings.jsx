@@ -15,6 +15,24 @@ function ZoneMapEditor({ draft, setDraft, onPickZone, data, mode, apiDevices, ap
   const updateMarker = (key, patch) => setDraft(prev => ({ ...prev, markers: prev.markers.map(m => m.key === key ? { ...m, ...patch } : m) }));
   const selectedDeviceIds = new Set(draft.markers.map(marker => marker.deviceId).filter(Boolean));
   const deviceName = id => apiDevices.find(device => device.id === id)?.name || id;
+  function moveMarkerWithKeyboard(event, marker) {
+    const directions = {
+      ArrowDown: { x: 0, y: 1 },
+      ArrowLeft: { x: -1, y: 0 },
+      ArrowRight: { x: 1, y: 0 },
+      ArrowUp: { x: 0, y: -1 },
+    };
+    const direction = directions[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 5 : 1;
+    updateMarker(marker.key, {
+      location: {
+        x: clamp(Number(marker.location.x) + direction.x * step),
+        y: clamp(Number(marker.location.y) + direction.y * step),
+      },
+    });
+  }
   function pickPosition(event) { const box = event.currentTarget.getBoundingClientRect(); const coords = { x: (event.clientX - box.left) / box.width * 1000, y: (event.clientY - box.top) / box.height * 760 }; const pos = scene ? unprojectSensorFromIsometric(coords, scene) : { x: coords.x / 10, y: coords.y / 7.6 }; return pos ? { x: clamp(pos.x, 2, 98), y: clamp(pos.y, 3, 97) } : null; }
   function placeMarker(e) { if (e.target.closest(".wizard-marker")) return; const position = pickPosition(e); if (position) setDraft(prev => ({ ...prev, markers: [...prev.markers, { ...emptyMarker(), location: position }] })); }
   function dragMarker(e, key) { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.dataset.dragging = "true"; }
@@ -25,7 +43,7 @@ function ZoneMapEditor({ draft, setDraft, onPickZone, data, mode, apiDevices, ap
     {apiError && <p className="alert alert-danger" role="alert">API-meetpunten konden niet worden geladen: {apiError}</p>}
     {!apiLoading && !apiError && !apiDevices.length && <p className="hint">Er zijn geen API-meetpunten beschikbaar om te koppelen.</p>}
     <div className="wizard-map-actions"><p className="hint mb-0">Voeg een API-meetpunt toe en plaats het op de kaart. Sleep de nummers om posities te wijzigen.</p><button className="btn btn-choice" type="button" onClick={() => setDraft(prev => ({ ...prev, markers: [...prev.markers, emptyMarker()] }))}>Sensor koppelen</button></div>
-    <div className="wizard-map" style={{ aspectRatio: "1000/760" }} onClick={placeMarker} aria-label="Isometrische sensorplattegrond"><img src={draft.mapImage || suggestion(draft.greenhouse)} alt={`Plattegrond van Zone ${draft.name || "nieuw"}`} /><div className="wizard-markers">{draft.markers.map((marker, i) => <button type="button" key={marker.key} className="wizard-marker" style={mapPosition(marker)} title={deviceName(marker.deviceId) || `Sensor ${i + 1}`} aria-label={`Sensor ${i + 1}: ${deviceName(marker.deviceId) || "niet gekoppeld"}. Versleep om de positie te wijzigen.`} onPointerDown={e => dragMarker(e, marker.key)} onPointerMove={e => moveMarker(e, marker.key)} onPointerUp={e => { if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId); }} onClick={e => e.stopPropagation()}>{i + 1}</button>)}</div></div>
+    <div className="wizard-map" style={{ aspectRatio: "1000/760" }} onClick={placeMarker} aria-label="Isometrische sensorplattegrond"><img src={draft.mapImage || suggestion(draft.greenhouse)} alt={`Plattegrond van Zone ${draft.name || "nieuw"}`} /><div className="wizard-markers">{draft.markers.map((marker, i) => <button type="button" key={marker.key} className="wizard-marker" style={mapPosition(marker)} title={deviceName(marker.deviceId) || `Sensor ${i + 1}`} aria-label={`Sensor ${i + 1}: ${deviceName(marker.deviceId) || "niet gekoppeld"}. Versleep of gebruik de pijltjestoetsen om de positie te wijzigen.`} onKeyDown={event => moveMarkerWithKeyboard(event, marker)} onPointerDown={e => dragMarker(e, marker.key)} onPointerMove={e => moveMarker(e, marker.key)} onPointerUp={e => { if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId); }} onClick={e => e.stopPropagation()}>{i + 1}</button>)}</div></div>
     <div className="wizard-sensor-list">{draft.markers.map((marker, i) => <div className="wizard-sensor-row" key={marker.key}><strong>Sensor {i + 1}</strong><label>API-meetpunt<select className="form-select" value={marker.deviceId || ""} onChange={e => updateMarker(marker.key, { deviceId: e.target.value })}><option value="">Selecteer meetpunt…</option>{apiDevices.map(device => <option key={device.id} value={device.id} disabled={device.id !== marker.deviceId && selectedDeviceIds.has(device.id)}>{device.name} · {device.id}{device.zoneName && device.zoneName !== draft.original ? ` · nu in zone ${device.zoneName}` : ""}</option>)}</select></label><button className="btn btn-outline-danger" type="button" onClick={() => setDraft(prev => ({ ...prev, markers: prev.markers.filter(m => m.key !== marker.key) }))}>Verwijderen</button></div>)}</div>
   </>;
 }
@@ -149,7 +167,25 @@ export default function Settings() {
     setWizard(null); notify(`Zone ${name} en sensorposities opgeslagen.`);
   }
   function advance() { if (wizard.mode === "sensors") return saveSensors(); if (wizard.step === 1) { const name = draft.name.trim(); if (!name) return setError("Vul een zonenaam in."); if (Object.keys(zoneData.zones).some(z => z.toLowerCase() === name.toLowerCase() && z !== draft.original)) return setError("Er bestaat al een zone met deze naam."); } if (wizard.step === 2) { if (draft.markers.some(marker => !marker.deviceId)) return setError("Selecteer een API-meetpunt voor iedere sensorpositie of verwijder de lege positie."); if (draft.markers.some(marker => Number(marker.location.x) < 0 || Number(marker.location.x) > 100 || Number(marker.location.y) < 0 || Number(marker.location.y) > 100)) return setError("Sensorposities moeten tussen 0 en 100% liggen."); } if (wizard.step === 3) { for (const [type, values] of Object.entries(draft.limits)) { if (values.some(v => v === "" || !Number.isFinite(Number(v))) || values.some((v, i) => i > 0 && Number(v) <= Number(values[i - 1]))) return setError(`Grenswaarden bij ${TYPES[type].label} moeten oplopend zijn.`); } return saveZone(); } setWizard({ ...wizard, step: wizard.step + 1 }); setError(""); }
-  async function removeZone() { const name = draft.original; if (!name || !Object.hasOwn(databaseZones, name)) return; if (Object.keys(databaseZones).length <= 1) return setError("De laatste zone kan niet worden verwijderd."); if (!window.confirm(`Zone ${name} met sensoren en waarschuwingen verwijderen?`)) return; try { await saveDeviceAssignments(null, name, []); } catch (requestError) { return setError(`Sensoren konden niet van de zone worden losgekoppeld: ${requestError.message}`); } const next = structuredClone(data); delete next.zones[name]; setData(next); setWizard(null); notify(`Zone ${name} verwijderd.`); }
+  async function removeZone() {
+    const name = draft.original;
+    if (!name || !Object.hasOwn(databaseZones, name)) return;
+    if (apiConfiguration.devices.some(device => device.zoneName === name))
+      return setError("Koppel eerst alle meetpunten los voordat je deze zone verwijdert.");
+    if (Object.keys(databaseZones).length <= 1)
+      return setError("De laatste zone kan niet worden verwijderd.");
+    if (!window.confirm(`Zone ${name} met waarschuwingen verwijderen?`)) return;
+    try {
+      await saveDeviceAssignments(null, name, []);
+    } catch (requestError) {
+      return setError(`Sensoren konden niet van de zone worden losgekoppeld: ${requestError.message}`);
+    }
+    const next = structuredClone(data);
+    delete next.zones[name];
+    setData(next);
+    setWizard(null);
+    notify(`Zone ${name} verwijderd.`);
+  }
   return <main className="container container-main page"><PageIntro title="Instellingen" badge="" />
     <section className="settings-status-grid" aria-label="Overzicht van configuratie">
       <article className="settings-status-card"><span className="settings-status-label">Zones</span><strong>{zoneSummary.length}</strong><span>ingesteld in het dashboard</span></article>

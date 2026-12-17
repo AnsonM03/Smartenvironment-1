@@ -17,6 +17,9 @@ export default function Dashboard() {
         <Link className="stat" to="/sensors"><strong>{Object.keys(data.zones).length}</strong><span>Actieve zones</span></Link>
         <Link className="stat" to="/alerts"><strong className="warn-text">{alertsError ? "Onbekend" : alertsLoading || !fetchedAt ? "…" : warnings.length}</strong><span className="warn-text">Open waarschuwingen</span></Link>
       </div>
+      {alertsError && <p className="alert alert-danger mt-3" role="alert">
+        Open waarschuwingen konden niet uit de database worden geladen: {alertsError}
+      </p>}
       <div className="rule mt-4" />
       <div className="row g-4 features">
         <div className="col-12 col-lg-6"><Link className="feature feature-sensors" to="/sensors"><span className="feature-icon">01</span><span><strong>Sensordata</strong></span><span className="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></span></Link></div>
