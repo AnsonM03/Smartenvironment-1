@@ -28,7 +28,7 @@ public static class UrbanEndpoints
             string deviceId,
             int? limit,
             IUrbanServices service,
-            HttpContext context) =>
+            HttpContext context) => 
         {
             var aantal = limit ?? 100;
             if (aantal < 1 || aantal > 500)
@@ -40,7 +40,7 @@ public static class UrbanEndpoints
 
         return endpoints;
     }
-
+    
     // Centrale helper voor foutafhandeling (404, 429, etc.)
     private static async Task<IResult> VoerVerzoekUitAsync(
         Func<Task<HttpResponseMessage>> apiCall,
