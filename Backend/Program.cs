@@ -82,6 +82,12 @@ if (args.Contains("--create-owner"))
 app.UseExceptionHandler(handler => handler.Run(context =>
     Results.Problem(statusCode: 500, title: "De aanvraag kon niet worden verwerkt.").ExecuteAsync(context)));
 
+var hasDashboard = app.Environment.WebRootFileProvider.GetFileInfo("index.html").Exists;
+if (hasDashboard)
+{
+    app.UseStaticFiles();
+}
+app.UseRouting();
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
@@ -101,11 +107,18 @@ app.Use(async (context, next) =>
 });
 app.MapDashboardAccounts();
 
-app.MapGet("/", () => Results.Ok(new
+if (hasDashboard)
 {
-    bericht = "Smart Environment backend werkt!"
-}))
-.AllowAnonymous();
+    app.MapFallback("/api/{**path}", () => Results.NotFound());
+    app.MapFallbackToFile("index.html").AllowAnonymous();
+}
+else
+{
+    app.MapGet("/", () => Results.Ok(new
+    {
+        bericht = "Smart Environment backend werkt!"
+    })).AllowAnonymous();
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -155,5 +168,5 @@ if (app.Environment.IsDevelopment())
 
 app.Run();
 
-    public partial class Program;
+public partial class Program;
 
