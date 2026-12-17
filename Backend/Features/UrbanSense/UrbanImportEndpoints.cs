@@ -9,7 +9,7 @@ public static class UrbanImportEndpoints
 {
     public static void MapUrbanImportEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapPost("/api/import/urban-sense/{deviceId}", ImportAsync);
+        endpoints.MapPost("/api/import/urban-sense/{deviceId}", ImportAsync).RequireAuthorization("Management");
     }
 
     private static async Task<IResult> ImportAsync(

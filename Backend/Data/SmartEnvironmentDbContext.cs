@@ -1,9 +1,11 @@
+using Backend.Features.Accounts;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Data;
 
 public sealed class SmartEnvironmentDbContext(DbContextOptions<SmartEnvironmentDbContext> options)
-    : DbContext(options)
+    : IdentityUserContext<DashboardUser>(options)
 {
     public DbSet<Zone> Zones => Set<Zone>();
     public DbSet<Device> Devices => Set<Device>();
@@ -11,6 +13,7 @@ public sealed class SmartEnvironmentDbContext(DbContextOptions<SmartEnvironmentD
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
         modelBuilder.Entity<Zone>().ToTable("Zones");
 
         modelBuilder.Entity<Device>(device =>
