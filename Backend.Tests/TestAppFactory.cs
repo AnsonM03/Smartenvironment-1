@@ -1,5 +1,8 @@
 using Backend.Data;
 using Backend.Features.UrbanSense;
+using Backend.Tests.Fixtures;
+using Backend.Features.Accounts;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -13,7 +16,7 @@ namespace Backend.Tests;
 
 public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncDisposable
 {
-    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+    private readonly SqliteConnection _connection = new($"Data Source=tests-{Guid.NewGuid():N};Mode=Memory;Cache=Shared;Pooling=False");
 
     public TestAppFactory()
     {
@@ -38,7 +41,8 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncDispo
 
         builder.ConfigureServices(services =>
         {
-            services.RemoveAll<IHostedService>();
+            foreach (var poller in services.Where(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType == typeof(UrbanSensePollingService)).ToArray())
+                services.Remove(poller);
             services.RemoveAll<DbContextOptions>();
             services.RemoveAll<DbContextOptions<SmartEnvironmentDbContext>>();
             foreach (var descriptor in services
@@ -52,18 +56,32 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncDispo
             services.RemoveAll<SmartEnvironmentDbContext>();
             services.RemoveAll<IUrbanServices>();
 
-            services.AddSingleton(_connection);
+            // Keep the database alive, but give concurrent HTTP requests separate connections.
             services.AddDbContext<SmartEnvironmentDbContext>(options =>
-                options.UseSqlite(_connection));
+                options.UseSqlite(_connection.ConnectionString));
             services.AddSingleton<IUrbanServices, MockUrbanServices>();
         });
     }
 
-    public async Task InitializeDatabaseAsync()
+    public async Task InitializeDatabaseAsync(DateTime? utcNow = null)
     {
         await using var scope = Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SmartEnvironmentDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<DashboardUser>>();
         await db.Database.EnsureCreatedAsync();
+        await TestDataSeeder.SeedAsync(db, utcNow);
+        await TestDataSeeder.SeedUsersAsync(users);
+    }
+
+    public HttpClient CreateDashboardClient()
+    {
+        var client = CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            HandleCookies = true,
+        });
+        client.DefaultRequestHeaders.Add("X-Dashboard-Request", "1");
+        return client;
     }
 
     public override async ValueTask DisposeAsync()

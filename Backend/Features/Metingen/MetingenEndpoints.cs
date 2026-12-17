@@ -198,42 +198,6 @@ namespace Backend.Features.Metingen
                 return Results.Ok(ToZoneDeviceDto(zone));
             }).RequireAuthorization("Management");
 
-            group.MapPut("/zones/{zoneName}", async (
-                string zoneName,
-                UpdateZoneRequest request,
-                SmartEnvironmentDbContext db,
-                CancellationToken cancellationToken) =>
-            {
-                var name = zoneName.Trim();
-                if (string.IsNullOrWhiteSpace(name) || name.Length > 80)
-                    return Results.BadRequest(new { message = "De zonenaam moet 1 tot 80 tekens bevatten." });
-                if (string.IsNullOrWhiteSpace(request.GreenhouseName)
-                    || request.GreenhouseName.Length > 80
-                    || string.IsNullOrWhiteSpace(request.CropName)
-                    || request.CropName.Length > 80)
-                    return Results.BadRequest(new { message = "Vul een geldig type kas en gewas in (maximaal 80 tekens)." });
-                if (request.MapImage is not ("/img/glazen-kas-isometrisch.svg" or "/img/foliekas-isometrisch.svg"))
-                    return Results.BadRequest(new { message = "Selecteer een geldige kasplattegrond." });
-                if (!IsValidLimits(request.Limits))
-                    return Results.BadRequest(new { message = "Vul voor temperatuur, luchtvochtigheid en luchtdruk vier oplopende, geldige grenswaarden in." });
-
-                var zone = await db.Zones.SingleOrDefaultAsync(
-                    item => item.Name == name, cancellationToken);
-                if (zone is null)
-                {
-                    zone = new Zone { Name = name };
-                    db.Zones.Add(zone);
-                }
-
-                zone.GreenhouseName = request.GreenhouseName.Trim();
-                zone.CropName = request.CropName.Trim();
-                zone.MapImage = request.MapImage;
-                zone.LimitsJson = JsonSerializer.Serialize(request.Limits);
-
-                await db.SaveChangesAsync(cancellationToken);
-                return Results.Ok(ToZoneDeviceDto(zone));
-            });
-
             group.MapDelete("/zones/{zoneName}", async (
                 string zoneName,
                 SmartEnvironmentDbContext db,

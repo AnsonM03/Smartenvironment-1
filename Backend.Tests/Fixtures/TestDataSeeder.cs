@@ -1,4 +1,6 @@
 using Backend.Data;
+using Backend.Features.Accounts;
+using Microsoft.AspNetCore.Identity;
 
 namespace Backend.Tests.Fixtures;
 
@@ -7,9 +9,10 @@ public static class TestDataSeeder
     public const string DefaultPassword = "TestPassword123!";
     public static readonly DateTime FixedUtcNow = new(2026, 1, 15, 12, 0, 0, DateTimeKind.Utc);
 
-    public static async Task SeedAsync(SmartEnvironmentDbContext db)
+    public static async Task SeedAsync(SmartEnvironmentDbContext db, DateTime? utcNow = null)
     {
         if (db.Zones.Any()) return;
+        var referenceTime = utcNow ?? FixedUtcNow;
 
         // Twee zones met verschillende grenswaarden
         var zoneA = new Zone
@@ -56,32 +59,32 @@ public static class TestDataSeeder
 
         // Metingen
         db.Metingen.AddRange(
-            // Actuele meting
+            // Actuele metingen
             new Meting
             {
                 Id = Guid.NewGuid(),
                 DeviceId = linkedDevice.Id,
-                TimestampUtc = FixedUtcNow,
+                TimestampUtc = referenceTime,
                 Temperature = 22.5,
                 Humidity = 70.0,
                 Pressure = 1013.2
             },
-            // Verouderde meting (6 uur geleden)
+            // Verouderde metingen
             new Meting
             {
                 Id = Guid.NewGuid(),
                 DeviceId = unlinkedDevice.Id,
-                TimestampUtc = FixedUtcNow.AddHours(-6),
+                TimestampUtc = referenceTime.AddHours(-6),
                 Temperature = 19.0,
                 Humidity = 65.0,
                 Pressure = 1010.0
             },
-            // Ontbrekende meting (geen waarden)
+            // Ontbrekende metingen
             new Meting
             {
                 Id = Guid.NewGuid(),
                 DeviceId = linkedDevice.Id,
-                TimestampUtc = FixedUtcNow.AddMinutes(-15),
+                TimestampUtc = referenceTime.AddMinutes(-15),
                 Temperature = null,
                 Humidity = null,
                 Pressure = null
@@ -89,5 +92,37 @@ public static class TestDataSeeder
         );
 
         await db.SaveChangesAsync();
+    }
+
+    public static async Task SeedUsersAsync(UserManager<DashboardUser> users)
+    {
+        await EnsureUserAsync(users, "owner@test.local", "Test Eigenaar", "Owner", mustChangePassword: false);
+        await EnsureUserAsync(users, "admin@test.local", "Test Admin", "Admin", mustChangePassword: false);
+        await EnsureUserAsync(users, "viewer@test.local", "Test Viewer", "Viewer", mustChangePassword: false);
+        await EnsureUserAsync(users, "tempviewer@test.local", "Tijdelijke Viewer", "Viewer", mustChangePassword: true);
+    }
+
+    private static async Task EnsureUserAsync(
+        UserManager<DashboardUser> users,
+        string email,
+        string displayName,
+        string role,
+        bool mustChangePassword)
+    {
+        if (await users.FindByEmailAsync(email) is not null) return;
+
+        var user = new DashboardUser
+        {
+            UserName = email,
+            Email = email,
+            DisplayName = displayName,
+            DashboardRole = role,
+            MustChangePassword = mustChangePassword
+        };
+
+        var result = await users.CreateAsync(user, DefaultPassword);
+        if (!result.Succeeded)
+            throw new InvalidOperationException(
+                $"Kan {email} niet aanmaken: {string.Join(", ", result.Errors.Select(e => e.Description))}");
     }
 }
