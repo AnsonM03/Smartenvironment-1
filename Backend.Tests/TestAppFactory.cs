@@ -63,13 +63,13 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncDispo
         });
     }
 
-    public async Task InitializeDatabaseAsync()
+    public async Task InitializeDatabaseAsync(DateTime? utcNow = null)
     {
         await using var scope = Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SmartEnvironmentDbContext>();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<DashboardUser>>();
         await db.Database.EnsureCreatedAsync();
-        await TestDataSeeder.SeedAsync(db);
+        await TestDataSeeder.SeedAsync(db, utcNow);
         await TestDataSeeder.SeedUsersAsync(users);
     }
 
