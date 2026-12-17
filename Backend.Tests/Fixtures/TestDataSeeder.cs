@@ -55,7 +55,16 @@ public static class TestDataSeeder
             PositionY = null
         };
 
-        db.Devices.AddRange(linkedDevice, unlinkedDevice);
+        var missingDevice = new Device
+        {
+            Id = "sensor-003",
+            Name = "Sensor Zonder Meting",
+            ZoneId = null,
+            PositionX = null,
+            PositionY = null
+        };
+
+        db.Devices.AddRange(linkedDevice, unlinkedDevice, missingDevice);
 
         // Metingen
         db.Metingen.AddRange(
@@ -85,6 +94,15 @@ public static class TestDataSeeder
                 Id = Guid.NewGuid(),
                 DeviceId = linkedDevice.Id,
                 TimestampUtc = referenceTime.AddMinutes(-15),
+                Temperature = null,
+                Humidity = null,
+                Pressure = null
+            },
+            new Meting
+            {
+                Id = Guid.NewGuid(),
+                DeviceId = missingDevice.Id,
+                TimestampUtc = referenceTime,
                 Temperature = null,
                 Humidity = null,
                 Pressure = null

@@ -10,6 +10,8 @@ internal static class Entry
     {
         Directory.SetCurrentDirectory(AppContext.BaseDirectory);
         await using var factory = new TestAppFactory();
+        factory.UrbanServices.DevicesHandler = _ => Task.FromResult(
+            TestAppFactory.MockUrbanServices.JsonResponse("""{"count":0,"devices":[]}"""));
         factory.UseKestrel(new Uri(Environment.GetEnvironmentVariable("E2E_API")!).Port);
         await factory.InitializeDatabaseAsync(DateTime.UtcNow);
         await using (var scope = factory.Services.CreateAsyncScope())

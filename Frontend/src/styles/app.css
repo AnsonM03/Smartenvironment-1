@@ -15,6 +15,7 @@
   --accent: #416c43;
   --accent-ink: #fff;
   --warning: #a96a16;
+  --warning-text: #87530c;
   --danger: #b13f35;
   --good: #397346;
   --field: #fff;
@@ -34,6 +35,7 @@ body[data-theme="dark"] {
   --accent: #a6c49a;
   --accent-ink: #17251b;
   --warning: #e7bb68;
+  --warning-text: #e7bb68;
   --danger: #ed8e83;
   --good: #a6c49a;
   --field: #171f19;
@@ -310,7 +312,7 @@ p {
 }
 
 .warn-text {
-  color: var(--warning) !important;
+  color: var(--warning-text) !important;
 }
 
 .good-text {
@@ -718,8 +720,8 @@ p {
 
 .btn-green:hover {
   color: var(--accent-ink);
-  background: color-mix(in srgb, var(--accent) 85%, white);
-  border-color: var(--accent);
+  background: #205f41;
+  border-color: #205f41;
 }
 
 .btn-choice {
@@ -809,7 +811,7 @@ p {
 }
 
 .status-warning {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 
 .status-danger {
@@ -2304,7 +2306,7 @@ body[data-theme="dark"] .hero-visual-label {
 }
 
 .stat strong.warn-text {
-  color: var(--warning) !important;
+  color: var(--warning-text) !important;
 }
 
 .stat span {
@@ -2440,7 +2442,7 @@ body[data-theme="dark"] .hero-visual-label {
   box-shadow: 0 6px 14px rgba(15, 93, 49, .19);
 }
 
-.btn-green:hover {
+body[data-theme="light"] .btn-green:hover {
   background: #205f41;
   border-color: #205f41;
   color: #fff;
@@ -3856,7 +3858,7 @@ body .alerts-panel .warning-card>.actions {
   padding: 4px 10px;
   border: 1px solid color-mix(in srgb, var(--warning) 55%, var(--edge));
   border-radius: 999px;
-  color: var(--warning);
+  color: var(--warning-text);
   font-size: .8rem;
   font-weight: 700;
 }

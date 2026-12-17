@@ -17,11 +17,14 @@ namespace Backend.Tests;
 public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncDisposable
 {
     private readonly SqliteConnection _connection = new($"Data Source=tests-{Guid.NewGuid():N};Mode=Memory;Cache=Shared;Pooling=False");
+    private readonly MockUrbanServices _urbanServices = new();
 
     public TestAppFactory()
     {
         _connection.Open();
     }
+
+    public MockUrbanServices UrbanServices => _urbanServices;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -59,7 +62,8 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncDispo
             // Keep the database alive, but give concurrent HTTP requests separate connections.
             services.AddDbContext<SmartEnvironmentDbContext>(options =>
                 options.UseSqlite(_connection.ConnectionString));
-            services.AddSingleton<IUrbanServices, MockUrbanServices>();
+            services.AddSingleton(_urbanServices);
+            services.AddSingleton<IUrbanServices>(provider => provider.GetRequiredService<MockUrbanServices>());
         });
     }
 
@@ -90,20 +94,45 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncDispo
         await _connection.DisposeAsync();
     }
 
-    private sealed class MockUrbanServices : IUrbanServices
+    public sealed class MockUrbanServices : IUrbanServices
     {
-        public Task<HttpResponseMessage> GetDevicesResponseAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+        private readonly System.Collections.Concurrent.ConcurrentQueue<string> _requests = new();
+        public IReadOnlyCollection<string> Requests => _requests.ToArray();
 
-        public Task<HttpResponseMessage> GetDeviceLatestResponseAsync(
-            string deviceId,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+        public Func<CancellationToken, Task<HttpResponseMessage>> DevicesHandler { get; set; } =
+            _ => Task.FromResult(JsonResponse("""{"count":1,"devices":[{"deviceId":"sensor-api-1","deviceName":"API Sensor"}]}"""));
+        public Func<string, CancellationToken, Task<HttpResponseMessage>> LatestHandler { get; set; } =
+            (deviceId, _) => Task.FromResult(JsonResponse(
+                $$"""{"deviceId":"{{deviceId}}","deviceName":"API Sensor","timestamp":"2026-01-15T12:00:00Z","temperature":22.5,"humidity":70,"pressure":1013}"""));
+        public Func<string, int, CancellationToken, Task<HttpResponseMessage>> TelemetryHandler { get; set; } =
+            (deviceId, _, _) => Task.FromResult(JsonResponse(
+                $$"""{"deviceId":"{{deviceId}}","deviceName":"API Sensor","measurements":[]}"""));
 
-        public Task<HttpResponseMessage> GetDeviceTelemetryResponseAsync(
-            string deviceId,
-            int limit,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+        public Task<HttpResponseMessage> GetDevicesResponseAsync(CancellationToken cancellationToken)
+        {
+            _requests.Enqueue("devices");
+            return DevicesHandler(cancellationToken);
+        }
+
+        public Task<HttpResponseMessage> GetDeviceLatestResponseAsync(string deviceId, CancellationToken cancellationToken)
+        {
+            _requests.Enqueue($"latest:{deviceId}");
+            return LatestHandler(deviceId, cancellationToken);
+        }
+
+        public Task<HttpResponseMessage> GetDeviceTelemetryResponseAsync(string deviceId, int limit, CancellationToken cancellationToken)
+        {
+            _requests.Enqueue($"telemetry:{deviceId}:{limit}");
+            return TelemetryHandler(deviceId, limit, cancellationToken);
+        }
+
+        public static HttpResponseMessage JsonResponse(string json, System.Net.HttpStatusCode statusCode = System.Net.HttpStatusCode.OK)
+        {
+            var response = new HttpResponseMessage(statusCode)
+            {
+                Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json")
+            };
+            return response;
+        }
     }
 }

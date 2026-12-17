@@ -39,7 +39,7 @@
     display: grid;
     place-items: center;
     border: 1px solid var(--warning);
-    color: var(--warning);
+    color: var(--warning-text);
     border-radius: 50%;
     font-weight: 800;
 }

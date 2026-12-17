@@ -51,6 +51,22 @@ test("rejects malformed or contradictory measurement rows", () => {
     () => normalizeLatestMeasurements([{ ...currentReading, status: "missing" }]),
     /ongeldige meetregel/
   );
+  assert.throws(
+    () => normalizeLatestMeasurements([{ ...currentReading, timestampUtc: null }]),
+    /ongeldige meetregel/
+  );
+  assert.throws(
+    () => normalizeLatestMeasurements([{ ...currentReading, timestampUtc: "not-a-date" }]),
+    /ongeldige meetregel/
+  );
+  assert.throws(
+    () => normalizeLatestMeasurements([{ ...currentReading, value: Number.POSITIVE_INFINITY }]),
+    /ongeldige meetregel/
+  );
+  assert.throws(
+    () => normalizeLatestMeasurements([{ ...currentReading, measurementType: "unknown" }]),
+    /ongeldige meetregel/
+  );
 });
 
 test("returns no measurements until a zone is selected and scopes rows to that zone", () => {
@@ -76,6 +92,23 @@ test("surfaces backend outages instead of returning demo measurements", async ()
         && error.status === 503
         && error.message === "Database unavailable"
     );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("passes an AbortSignal through to fetch and preserves cancellation", async () => {
+  const originalFetch = globalThis.fetch;
+  const controller = new AbortController();
+  let receivedSignal;
+  globalThis.fetch = async (_url, options) => {
+    receivedSignal = options.signal;
+    throw new DOMException("The operation was aborted", "AbortError");
+  };
+
+  try {
+    await assert.rejects(fetchLatestMeasurements({ signal: controller.signal }), { name: "AbortError" });
+    assert.equal(receivedSignal, controller.signal);
   } finally {
     globalThis.fetch = originalFetch;
   }

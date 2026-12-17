@@ -210,6 +210,9 @@ namespace Backend.Features.Metingen
                 if (await db.Devices.AnyAsync(device => device.ZoneId == zone.Id, cancellationToken))
                     return Results.Conflict(new { message = $"Zone {zoneName} heeft nog gekoppelde API-meetpunten." });
 
+                if (await db.Zones.CountAsync(cancellationToken) <= 1)
+                    return Results.Conflict(new { message = "De laatste zone kan niet worden verwijderd." });
+
                 db.Zones.Remove(zone);
                 await db.SaveChangesAsync(cancellationToken);
                 return Results.NoContent();
@@ -285,6 +288,9 @@ namespace Backend.Features.Metingen
                 SmartEnvironmentDbContext db,
                 CancellationToken cancellationToken) =>
             {
+                if (!await db.Devices.AnyAsync(device => device.Id == deviceId, cancellationToken))
+                    return Results.NotFound();
+
                 var metingen = await db.Metingen
                     .AsNoTracking()
                     .Where(meting => meting.DeviceId == deviceId)
