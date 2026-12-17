@@ -10,7 +10,7 @@ We willen dat een test ook slaagt wanneer we hem afzonderlijk, na een andere tes
 | --- | --- | --- |
 | De frontend start voordat de database gereed is | Playwright wacht op de melding E2E_DATABASE_READY na het aanmaken van de testgebruiker. Vite gebruikt een vaste testpoort. | Start zonder vooraf draaiende servers. |
 | De test controleert het scherm te vroeg | Playwright wacht op het inlogformulier, de dashboardtitel, twee actieve zones en een geladen waarschuwingenteller. | Controleer dezelfde gegevens opnieuw na herladen. |
-| Gegevens lekken tussen tests | Elke backendtest gebruikt een eigen SQLite-database in het geheugen. Een test opent twee hosts en vult er één. | De tweede host moet nul zones bevatten. |
+| Gegevens lekken tussen tests | Elke backendtest gebruikt een eigen SQLite-database in het geheugen. Beide hosts krijgen dezelfde startgegevens. De test slaat een unieke extra zone op in de eerste database. | De extra zone is alleen in de eerste database terug te vinden. |
 | Testverkeer bereikt Azure of Urban Sense | De testhost vervangt SQL Server door SQLite en Urban Sense door een mock. De achtergrondservice voor polling staat uit. | Draai de suite zonder Azure-aanmelding en zonder API-sleutel. |
 | Een oude testdatum geeft alleen verouderde metingen | De HTTP-test gebruikt het startmoment van de dataset en zes uur daarvoor. | Controleer drie actuele en drie verouderde meetregels. |
 | Een fout blijft onopgemerkt | De browsertests controleren paginafouten, consolefouten en HTTP-fouten. Een 401 bij de sessiecontrole voor inloggen is verwacht. | Bekijk bij een fout de trace en schermafbeelding. Er zijn geen automatische herkansingen. |
@@ -51,6 +51,10 @@ npm run test:e2e -- session.spec.js --repeat-each=3
 | Chromium met twee schermtests | Geblokkeerd bij het starten van Chromium door de lokale macOS-sandbox. De schermcontroles zijn nog niet uitgevoerd. | Geen geldige meting |
 
 Dit zijn lokale metingen met Node 20.20.2 en de lokaal aanwezige Identity-versie 10.0.16. Ze gelden niet als prestatie-eis voor de live website. Bij de mislukte browserstart maakte Playwright een trace aan. Controle van een screenshot bij een fout in een geladen pagina staat nog open.
+
+### Hercontrole na pull request #41
+
+De samengevoegde testhost vult beide databases bij het opstarten. De oorspronkelijke controle op een lege tweede database faalde daardoor. Na aanpassing slaagden lokaal alle zeven backendtests (858 ms) en de HTTP-sessietest (2,5 s inclusief opstarten). De E2E-host geeft de actuele UTC-tijd bij de eerste initialisatie door. De overige backendtests behouden hun vaste referentietijd.
 
 ## Fase 5 — GitHub Actions
 

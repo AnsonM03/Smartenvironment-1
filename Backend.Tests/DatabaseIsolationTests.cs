@@ -1,5 +1,5 @@
 using Backend.Data;
-using Backend.Tests.Fixtures;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backend.Tests;
@@ -15,9 +15,15 @@ public sealed class DatabaseIsolationTests
         await second.InitializeDatabaseAsync();
         await using var a = first.Services.CreateAsyncScope();
         await using var b = second.Services.CreateAsyncScope();
-        var db = a.ServiceProvider.GetRequiredService<SmartEnvironmentDbContext>();
-        await TestDataSeeder.SeedAsync(db);
-        Assert.Equal(2, db.Zones.Count());
-        Assert.Empty(b.ServiceProvider.GetRequiredService<SmartEnvironmentDbContext>().Zones);
+        var dbA = a.ServiceProvider.GetRequiredService<SmartEnvironmentDbContext>();
+        var dbB = b.ServiceProvider.GetRequiredService<SmartEnvironmentDbContext>();
+
+        // Beide hosts starten met dezelfde voorbeeldzones. Alleen A krijgt deze extra zone.
+        var marker = $"Isolatie-{Guid.NewGuid():N}";
+        dbA.Zones.Add(new Zone { Name = marker });
+        await dbA.SaveChangesAsync();
+
+        Assert.True(await dbA.Zones.AnyAsync(zone => zone.Name == marker));
+        Assert.False(await dbB.Zones.AnyAsync(zone => zone.Name == marker));
     }
 }
