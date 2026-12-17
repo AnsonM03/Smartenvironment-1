@@ -54,7 +54,7 @@ De E2E-suite controleert authenticatie, navigatie, dashboard, sensordata, meldin
 
 ## Fase 5 — GitHub Actions
 
-De [testworkflow](../../.github/workflows/tests.yml) start bij iedere push naar main en bij pull requests met main als doelbranch. De workflow heeft alleen leesrechten op de repository. De bestaande Azure-deployment blijft apart.
+De [testworkflow](../../.github/workflows/tests.yml) draait bij pull requests naar main en kan als herbruikbare workflow worden aangeroepen. Bij een push naar main roept de [Azure-workflow](../../.github/workflows/main_smartenvironment-dashboard.yml) deze tests eerst aan; de build is afhankelijk van de geslaagde testjob en de deploy is afhankelijk van de build. De workflows gebruiken alleen leesrechten voor de test- en buildstappen. Een handmatige Azure-workflow voert dezelfde testjob ook eerst uit.
 
 1. De runner haalt de code op, installeert Node.js 22 en .NET 10 en herstelt de dependencies met npm ci en dotnet restore.
 2. De runner installeert Chromium en voert de frontend-unittests, ESLint en de productiebuild uit.
@@ -68,4 +68,4 @@ Open het pull request en controleer onder Checks de job **Dashboard checks**. No
 
 Na de eerste geslaagde run kan een repositorybeheerder onder Settings → Rules → Rulesets voor main de optie Require status checks to pass inschakelen en Dashboard checks selecteren. Dit is nog niet geactiveerd. De testworkflow blokkeert de aparte deployment bij een directe push niet.
 
-De workflow is aanwezig en de volledige set is lokaal groen. Een geslaagde GitHub Actions-run, foutdiagnostiek uit een CI-artifact en vereiste branchbescherming zijn nog niet bevestigd; daarvoor moet deze wijziging naar GitHub worden gepusht en de run door een repositorybeheerder worden gecontroleerd.
+De lokale volledige set is groen. Een geslaagde GitHub Actions-run en foutdiagnostiek uit een CI-artifact zijn nog niet bevestigd; daarvoor moet deze wijziging naar GitHub worden gepusht en de run door een repositorybeheerder worden gecontroleerd.
