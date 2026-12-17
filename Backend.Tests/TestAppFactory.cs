@@ -13,7 +13,7 @@ namespace Backend.Tests;
 
 public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncDisposable
 {
-    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+    private readonly SqliteConnection _connection = new($"Data Source=tests-{Guid.NewGuid():N};Mode=Memory;Cache=Shared;Pooling=False");
 
     public TestAppFactory()
     {
@@ -38,7 +38,8 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncDispo
 
         builder.ConfigureServices(services =>
         {
-            services.RemoveAll<IHostedService>();
+            foreach (var poller in services.Where(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType == typeof(UrbanSensePollingService)).ToArray())
+                services.Remove(poller);
             services.RemoveAll<DbContextOptions>();
             services.RemoveAll<DbContextOptions<SmartEnvironmentDbContext>>();
             foreach (var descriptor in services
@@ -52,9 +53,9 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncDispo
             services.RemoveAll<SmartEnvironmentDbContext>();
             services.RemoveAll<IUrbanServices>();
 
-            services.AddSingleton(_connection);
+            // Keep the database alive, but give concurrent HTTP requests separate connections.
             services.AddDbContext<SmartEnvironmentDbContext>(options =>
-                options.UseSqlite(_connection));
+                options.UseSqlite(_connection.ConnectionString));
             services.AddSingleton<IUrbanServices, MockUrbanServices>();
         });
     }

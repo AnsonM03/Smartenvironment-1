@@ -1,0 +1,56 @@
+name: Dashboard tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Dashboard checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "true"
+      DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE: "false"
+      DOTNET_ENVIRONMENT: Testing
+      ASPNETCORE_ENVIRONMENT: Testing
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+      - run: dotnet restore ../Backend.E2E
+      - run: dotnet build ../Backend.E2E -c Release --no-restore
+      - run: dotnet test ../Backend.Tests -c Release --no-build --logger "trx;LogFileName=backend.trx"
+      - run: npm run test:e2e
+      - name: Upload foutdetails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testfouten-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            Frontend/playwright-report/
+            Frontend/test-results/
+            Backend.Tests/TestResults/*.trx
+          if-no-files-found: ignore
+          retention-days: 7
