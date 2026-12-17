@@ -3,3 +3,4 @@
 
 .env
 Frontend/node_modules/
+**/TestResults/

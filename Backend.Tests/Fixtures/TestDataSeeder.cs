@@ -9,9 +9,10 @@ public static class TestDataSeeder
     public const string DefaultPassword = "TestPassword123!";
     public static readonly DateTime FixedUtcNow = new(2026, 1, 15, 12, 0, 0, DateTimeKind.Utc);
 
-    public static async Task SeedAsync(SmartEnvironmentDbContext db)
+    public static async Task SeedAsync(SmartEnvironmentDbContext db, DateTime? utcNow = null)
     {
         if (db.Zones.Any()) return;
+        var referenceTime = utcNow ?? FixedUtcNow;
 
         // Twee zones met verschillende grenswaarden
         var zoneA = new Zone
@@ -63,7 +64,7 @@ public static class TestDataSeeder
             {
                 Id = Guid.NewGuid(),
                 DeviceId = linkedDevice.Id,
-                TimestampUtc = FixedUtcNow,
+                TimestampUtc = referenceTime,
                 Temperature = 22.5,
                 Humidity = 70.0,
                 Pressure = 1013.2
@@ -73,7 +74,7 @@ public static class TestDataSeeder
             {
                 Id = Guid.NewGuid(),
                 DeviceId = unlinkedDevice.Id,
-                TimestampUtc = FixedUtcNow.AddHours(-6),
+                TimestampUtc = referenceTime.AddHours(-6),
                 Temperature = 19.0,
                 Humidity = 65.0,
                 Pressure = 1010.0
@@ -83,7 +84,7 @@ public static class TestDataSeeder
             {
                 Id = Guid.NewGuid(),
                 DeviceId = linkedDevice.Id,
-                TimestampUtc = FixedUtcNow.AddMinutes(-15),
+                TimestampUtc = referenceTime.AddMinutes(-15),
                 Temperature = null,
                 Humidity = null,
                 Pressure = null
