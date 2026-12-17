@@ -1,5 +1,8 @@
 using Backend.Data;
 using Backend.Features.UrbanSense;
+using Backend.Tests.Fixtures;
+using Backend.Features.Accounts;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -63,7 +66,21 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncDispo
     {
         await using var scope = Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SmartEnvironmentDbContext>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<DashboardUser>>();
         await db.Database.EnsureCreatedAsync();
+        await TestDataSeeder.SeedAsync(db);
+        await TestDataSeeder.SeedUsersAsync(users);
+    }
+
+    public HttpClient CreateDashboardClient()
+    {
+        var client = CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            HandleCookies = true,
+        });
+        client.DefaultRequestHeaders.Add("X-Dashboard-Request", "1");
+        return client;
     }
 
     public override async ValueTask DisposeAsync()
