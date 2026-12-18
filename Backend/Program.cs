@@ -39,6 +39,7 @@ builder.Services.AddHttpClient("UrbanSense", client =>
 
 //Registreer de UrbanSense-services voor dependency injection.
 builder.Services.AddScoped<IUrbanServices, UrbanServices>();
+builder.Services.AddScoped<IUrbanTelemetryImportService, UrbanTelemetryImportService>();
 
 //Registreer de SmartEnviroment-services voor dependency injection.
 builder.Services.AddScoped<IMetingService, MetingService>();

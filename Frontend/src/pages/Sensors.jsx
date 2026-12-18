@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiRequest } from "../api/client.js";
 import useMeasurements from "../api/useMeasurements.js";
 import { fetchLatestMeasurements } from "../api/measurements.js";
+import { fetchAvailableMeasurementDays, fetchMeasurementHistory } from "../api/history.js";
 import { Badge, PageIntro } from "../components/Common.jsx";
 import AlertDetailContent from "../components/AlertDetailContent.jsx";
+import AvailabilityCalendar from "../components/AvailabilityCalendar.jsx";
 import DatabaseChart from "../components/DatabaseChart.jsx";
 import { useApp } from "../context/AppContext.jsx";
 import { useMeasurementAlerts } from "../context/MeasurementAlertsContext.jsx";
@@ -39,8 +41,50 @@ function formatMeasurementTime(timestampUtc) {
   });
 }
 
+function formatDateKey(dateKey) {
+  const date = new Date(`${dateKey}T12:00:00Z`);
+  return date.toLocaleDateString("nl-NL", {
+    timeZone: "UTC",
+    dateStyle: "short"
+  });
+}
+
+function sixMonthsBefore(date) {
+  const targetMonth = new Date(
+    date.getFullYear(),
+    date.getMonth() - 6,
+    1,
+    date.getHours(),
+    date.getMinutes(),
+    date.getSeconds(),
+    date.getMilliseconds()
+  );
+  const lastDay = new Date(
+    targetMonth.getFullYear(),
+    targetMonth.getMonth() + 1,
+    0
+  ).getDate();
+
+  return new Date(
+    targetMonth.getFullYear(),
+    targetMonth.getMonth(),
+    Math.min(date.getDate(), lastDay),
+    date.getHours(),
+    date.getMinutes(),
+    date.getSeconds(),
+    date.getMilliseconds()
+  );
+}
+
 function hasMeasurement(value) {
   return typeof value === "number" && Number.isFinite(value);
+}
+
+function toDateTimeLocal(dateValue) {
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return "";
+  const offsetMs = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
 }
 
 function hasSensorPosition(device) {
@@ -59,6 +103,7 @@ export default function Sensors() {
     ? JSON.stringify([requestedDevice, requestedMetric]) : null;
   const [appliedRequest, setAppliedRequest] = useState(null);
   const { data: layoutData, setData: setLayoutData, notify } = useApp();
+  const [period, setPeriod] = useState("loaded");
   const {
     alerts: measurementAlerts,
     loading: alertsLoading,
@@ -76,12 +121,11 @@ export default function Sensors() {
     loading: historyLoading,
     error: historyError,
     refresh: refreshHistory,
-  } = useMeasurements();
+  } = useMeasurements({ includeHistory: period !== "custom" });
 
   const [selectedZoneId, setSelectedZoneId] = useState(null);
   const [measurementStatus, setMeasurementStatus] = useState("all");
   const [metric, setMetric] = useState("temperature");
-  const [period, setPeriod] = useState("loaded");
   const [latestMeasurements, setLatestMeasurements] = useState([]);
   const [latestLoading, setLatestLoading] = useState(true);
   const [latestError, setLatestError] = useState("");
@@ -91,6 +135,15 @@ export default function Sensors() {
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
   const [appliedRange, setAppliedRange] = useState(null);
+  const [customHistoryRows, setCustomHistoryRows] = useState([]);
+  const [customHistoryLoading, setCustomHistoryLoading] = useState(false);
+  const [customHistoryError, setCustomHistoryError] = useState("");
+  const [customHistoryReload, setCustomHistoryReload] = useState(0);
+  const [availableDays, setAvailableDays] = useState([]);
+  const [availableDaysLoading, setAvailableDaysLoading] = useState(false);
+  const [availableDaysError, setAvailableDaysError] = useState("");
+  const [availableDaysReload, setAvailableDaysReload] = useState(0);
+  const [activeDateField, setActiveDateField] = useState("start");
   const [periodModalOpen, setPeriodModalOpen] = useState(false);
   const [periodError, setPeriodError] = useState("");
 
@@ -116,6 +169,60 @@ export default function Sensors() {
 
     return () => controller.abort();
   }, [latestReload]);
+
+  useEffect(() => {
+    if (period !== "custom" || !deviceId) {
+      setAvailableDays([]);
+      setAvailableDaysError("");
+      setAvailableDaysLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setAvailableDays([]);
+    setAvailableDaysLoading(true);
+    setAvailableDaysError("");
+
+    fetchAvailableMeasurementDays(deviceId, metric, { signal: controller.signal })
+      .then(days => {
+        if (!controller.signal.aborted) setAvailableDays(days);
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setAvailableDaysError(error.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setAvailableDaysLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [period, deviceId, metric, availableDaysReload]);
+
+  useEffect(() => {
+    if (period !== "custom" || !deviceId || !appliedRange) {
+      setCustomHistoryRows([]);
+      setCustomHistoryError("");
+      setCustomHistoryLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setCustomHistoryRows([]);
+    setCustomHistoryLoading(true);
+    setCustomHistoryError("");
+
+    fetchMeasurementHistory(deviceId, appliedRange, { signal: controller.signal })
+      .then(measurements => {
+        if (!controller.signal.aborted) setCustomHistoryRows(measurements);
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setCustomHistoryError(error.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCustomHistoryLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [period, deviceId, appliedRange, customHistoryReload]);
 
   const selectedZone = zones.find(
     zone => String(zone.id) === selectedZoneId
@@ -186,10 +293,13 @@ export default function Sensors() {
     ? data.zones[linkedAlert.zoneName]?.greenhouse || linkedAlert.greenhouseName || ""
     : "";
   const linkedAlertExplanation = linkedAlert ? describeAlert(linkedAlert) : null;
-  const validRows = selectedDevice ? rows : [];
+  const validRows = useMemo(
+    () => selectedDevice ? (period === "custom" ? customHistoryRows : rows) : [],
+    [selectedDevice, period, customHistoryRows, rows]
+  );
   const visibleRows = [...validRows]
     .filter(row =>
-      period === "loaded"
+      period === "loaded" || period === "custom"
       || Date.parse(row.timestampUtc) >=
       Date.now() - Number(period) * 60 * 60 * 1000
     )
@@ -206,53 +316,34 @@ export default function Sensors() {
     ? "Laatste 50 opgeslagen metingen"
     : `Laatste ${period} uur`;
 
-  const sortedValidRows = useMemo(
-    () => [...validRows]
-      .filter(row => Number.isFinite(Date.parse(row.timestampUtc)))
-      .sort((a, b) => Date.parse(a.timestampUtc) - Date.parse(b.timestampUtc)),
-    [validRows]
-  );
-
-  const earliestRowMs = sortedValidRows.length
-    ? Date.parse(sortedValidRows[0].timestampUtc)
-    : null;
-  const latestRowMs = sortedValidRows.length
-    ? Date.parse(sortedValidRows[sortedValidRows.length - 1].timestampUtc)
-    : null;
-
-  if (period === "custom") {
-    const customFiltered = appliedRange
-      ? sortedValidRows.filter(row => {
-        const time = Date.parse(row.timestampUtc);
-        return time >= appliedRange.start && time <= appliedRange.end;
-      })
-      : [];
-    visibleRows.splice(0, visibleRows.length, ...customFiltered);
-  }
-
-  function toDateTimeLocal(dateValue) {
-    const date = new Date(dateValue);
-    if (Number.isNaN(date.getTime())) return "";
-    const offsetMs = date.getTimezoneOffset() * 60000;
-    return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
-  }
-
-  function openCustomPeriodModal() {
+  const openCustomPeriodModal = useCallback(() => {
     setPeriodError("");
+    setActiveDateField("start");
     if (appliedRange) {
       setCustomStart(toDateTimeLocal(appliedRange.start));
       setCustomEnd(toDateTimeLocal(appliedRange.end));
-    } else if (earliestRowMs && latestRowMs) {
-      const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
-      const defaultStart = Math.max(earliestRowMs, latestRowMs - thirtyDaysMs);
-      setCustomStart(toDateTimeLocal(defaultStart));
-      setCustomEnd(toDateTimeLocal(latestRowMs));
     } else {
       const now = new Date();
-      setCustomStart(toDateTimeLocal(now.getTime() - 24 * 60 * 60 * 1000));
+      const defaultStart = Math.max(
+        sixMonthsBefore(now).getTime(),
+        now.getTime() - 30 * 24 * 60 * 60 * 1000
+      );
+      setCustomStart(toDateTimeLocal(defaultStart));
       setCustomEnd(toDateTimeLocal(now));
     }
     setPeriodModalOpen(true);
+  }, [appliedRange]);
+
+  function selectCalendarDate(dateKey) {
+    const currentValue = activeDateField === "start" ? customStart : customEnd;
+    const time = currentValue.includes("T") ? currentValue.slice(11, 16) : "00:00";
+    const nextValue = `${dateKey}T${time}`;
+    if (activeDateField === "start") {
+      setCustomStart(nextValue);
+    } else {
+      setCustomEnd(nextValue);
+    }
+    setPeriodError("");
   }
 
   function closeCustomPeriodModal() {
@@ -275,8 +366,9 @@ export default function Sensors() {
     const startMs = Date.parse(customStart);
     const endMs = Date.parse(customEnd);
     const nowMs = Date.now();
-    const minRealisticMs = Date.parse("2020-01-01T00:00:00");
-    const maxSpanMs = 30 * 24 * 60 * 60 * 1000;
+    const earliestAllowedMs = Math.floor(
+      sixMonthsBefore(new Date(nowMs)).getTime() / 60000
+    ) * 60000;
 
     if (Number.isNaN(startMs) || Number.isNaN(endMs)) {
       setPeriodError("Ongeldige datum of tijd ingevoerd.");
@@ -293,26 +385,32 @@ export default function Sensors() {
       return;
     }
 
-    if (startMs < minRealisticMs) {
-      setPeriodError("Onrealistische periode. Kies een geldige datum.");
+    if (startMs < earliestAllowedMs) {
+      setPeriodError("De beginperiode mag maximaal 6 maanden terug liggen.");
       return;
     }
 
-    if (endMs - startMs > maxSpanMs) {
-      setPeriodError("De gekozen periode mag maximaal 30 dagen lang zijn.");
+    if (availableDaysLoading) {
+      setPeriodError("De beschikbare meetdagen worden nog geladen.");
       return;
     }
-    if (!earliestRowMs || !latestRowMs) {
-      setPeriodError("Er zijn geen opgeslagen metingen beschikbaar voor dit meetpunt.");
+    if (availableDaysError) {
+      setPeriodError("Laad eerst de beschikbare meetdagen opnieuw voordat je deze periode toepast.");
+      return;
+    }
+    if (!availableDays.length) {
+      setPeriodError("Er zijn geen opgeslagen metingen voor dit meetpunt in de afgelopen zes maanden.");
       return;
     }
 
-    const minAllowedMs = Math.floor(earliestRowMs / 60000) * 60000;
-    const maxAllowedMs = Math.ceil(latestRowMs / 60000) * 60000;
-
-    if (startMs < minAllowedMs || endMs > maxAllowedMs) {
+    const startDate = customStart.slice(0, 10);
+    const endDate = customEnd.slice(0, 10);
+    const hasMeasurementsInRange = availableDays.some(
+      date => date >= startDate && date <= endDate
+    );
+    if (!hasMeasurementsInRange) {
       setPeriodError(
-        `Deze periode valt buiten de beschikbare metingen (${formatMeasurementTime(earliestRowMs)} t/m ${formatMeasurementTime(latestRowMs)}).`
+        `Er zijn geen opgeslagen metingen tussen ${formatDateKey(startDate)} en ${formatDateKey(endDate)}.`
       );
       return;
     }
@@ -323,9 +421,7 @@ export default function Sensors() {
   }
 
   useEffect(() => {
-    if (period === "custom") {
-      openCustomPeriodModal();
-    } else {
+    if (period !== "custom") {
       setPreviousPeriod(period);
     }
   }, [period]);
@@ -365,7 +461,19 @@ export default function Sensors() {
     }
 
     return () => window.removeEventListener("resize", updatePeriodPosition);
-  }, [zoneSelected, period, appliedRange, metric, selectedDevice, visibleRows.length, historyLoading, historyError]);
+  }, [
+    zoneSelected,
+    period,
+    appliedRange,
+    metric,
+    selectedDevice,
+    visibleRows.length,
+    historyLoading,
+    historyError,
+    customHistoryLoading,
+    customHistoryError,
+    availableDays.length
+  ]);
 
   function sceneForZone(zone) {
     return resolveZoneScene(
@@ -742,7 +850,10 @@ export default function Sensors() {
               <label htmlFor="history-period">
                 Periode
                 <select id="history-period" className="form-select" value={period}
-                  onChange={event => setPeriod(event.target.value)}>
+                  onChange={event => {
+                    if (event.target.value === "custom") openCustomPeriodModal();
+                    setPeriod(event.target.value);
+                  }}>
                   <option value="loaded">Laatste 50 opgeslagen metingen</option>
                   <option value="24">Laatste 24 uur</option>
                   <option value="168">Laatste 7 dagen</option>
@@ -774,13 +885,34 @@ export default function Sensors() {
             </div>
             <p>{selectedDevice?.name || "Geen meetpunt geselecteerd"}
               {" · "}{zoneLabel}{" · "}{periodLabel}{" · "}{TYPES[metric].unit}</p>
-            <p className="hint">Bron: Azure SQL. De periodekeuze filtert maximaal 50 opgehaalde metingen.</p>
-            {historyLoading && <p role="status">Historie laden…</p>}
-            {historyError && <p className="alert alert-danger" role="alert">{historyError}</p>}
-            {!historyLoading && !historyError && !visibleRows.length && (
-              <p role="status">Geen opgeslagen meetgegevens in deze periode.</p>
+            <p className="hint">
+              {period === "custom"
+                ? "Bron: databasehistorie; bij backendstart worden waar mogelijk ontbrekende metingen aangevuld via telemetry."
+                : "Bron: Azure SQL. De periodekeuze filtert maximaal 50 opgehaalde metingen."}
+            </p>
+            {period === "custom"
+              ? customHistoryLoading && <p role="status">Historische databasegegevens laden…</p>
+              : historyLoading && <p role="status">Historie laden…</p>}
+            {period === "custom"
+              ? customHistoryError && (
+                <>
+                  <p className="alert alert-danger" role="alert">{customHistoryError}</p>
+                  <button
+                    type="button"
+                    className="btn btn-choice mb-3"
+                    onClick={() => setCustomHistoryReload(value => value + 1)}
+                  >
+                    Historische databasegegevens opnieuw laden
+                  </button>
+                </>
+              )
+              : historyError && <p className="alert alert-danger" role="alert">{historyError}</p>}
+            {!(period === "custom" ? customHistoryLoading || customHistoryError : historyLoading || historyError)
+              && !visibleRows.length && (
+              <p role="status">Geen meetgegevens in deze periode.</p>
             )}
-            {!historyLoading && !historyError && visibleRows.length > 0 && (
+            {!(period === "custom" ? customHistoryLoading || customHistoryError : historyLoading || historyError)
+              && visibleRows.length > 0 && (
               <DatabaseChart key={`${deviceId}-${metric}-${period}`} rows={visibleRows} metric={metric}
                 limits={localZone?.limits?.[metric]} />
             )}
@@ -806,11 +938,50 @@ export default function Sensors() {
                   </div>
                   <form onSubmit={applyCustomPeriod} noValidate>
                     <p className="hint mb-3">
-                      Kies een begin- en einddatum van maximaal 30 dagen.
-                      {earliestRowMs && latestRowMs
-                        ? ` Beschikbaar bereik: ${formatMeasurementTime(earliestRowMs)} t/m ${formatMeasurementTime(latestRowMs)}.`
+                      Kies een begin- en einddatum binnen de afgelopen 6 maanden.
+                      Alleen dagen met opgeslagen metingen worden in de kalender gemarkeerd.
+                      {availableDays.length
+                        ? ` Beschikbare dagen: ${formatDateKey(availableDays[0])} t/m ${formatDateKey(availableDays[availableDays.length - 1])}.`
                         : ""}
                     </p>
+                    <div className="d-flex gap-2 mb-2" role="group" aria-label="Kies welke datum je instelt">
+                      <button
+                        type="button"
+                        className={`btn btn-choice${activeDateField === "start" ? " active" : ""}`}
+                        aria-pressed={activeDateField === "start"}
+                        onClick={() => setActiveDateField("start")}
+                      >
+                        Begin-datum kiezen
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-choice${activeDateField === "end" ? " active" : ""}`}
+                        aria-pressed={activeDateField === "end"}
+                        onClick={() => setActiveDateField("end")}
+                      >
+                        Einddatum kiezen
+                      </button>
+                    </div>
+                    <AvailabilityCalendar
+                      availableDays={availableDays}
+                      startDate={customStart.slice(0, 10)}
+                      endDate={customEnd.slice(0, 10)}
+                      activeDateField={activeDateField}
+                      onSelectDate={selectCalendarDate}
+                    />
+                    {availableDaysLoading && <p role="status">Beschikbare meetdagen laden…</p>}
+                    {availableDaysError && (
+                      <>
+                        <p className="alert alert-danger" role="alert">{availableDaysError}</p>
+                        <button
+                          type="button"
+                          className="btn btn-choice mb-3"
+                          onClick={() => setAvailableDaysReload(value => value + 1)}
+                        >
+                          Meetdagen opnieuw laden
+                        </button>
+                      </>
+                    )}
                     <div className="mb-3">
                       <label className="form-label" htmlFor="custom-period-start">Beginperiode</label>
                       <input
@@ -818,12 +989,14 @@ export default function Sensors() {
                         type="datetime-local"
                         className="form-control"
                         value={customStart}
-                        min={earliestRowMs ? toDateTimeLocal(earliestRowMs) : undefined}
-                        max={latestRowMs ? toDateTimeLocal(latestRowMs) : toDateTimeLocal(new Date())}
+                        min={toDateTimeLocal(sixMonthsBefore(new Date()))}
+                        max={toDateTimeLocal(new Date())}
                         onChange={event => {
+                          setActiveDateField("start");
                           setCustomStart(event.target.value);
                           setPeriodError("");
                         }}
+                        onFocus={() => setActiveDateField("start")}
                         required
                       />
                     </div>
@@ -834,12 +1007,14 @@ export default function Sensors() {
                         type="datetime-local"
                         className="form-control"
                         value={customEnd}
-                        min={earliestRowMs ? toDateTimeLocal(earliestRowMs) : undefined}
-                        max={latestRowMs ? toDateTimeLocal(latestRowMs) : toDateTimeLocal(new Date())}
+                        min={toDateTimeLocal(sixMonthsBefore(new Date()))}
+                        max={toDateTimeLocal(new Date())}
                         onChange={event => {
+                          setActiveDateField("end");
                           setCustomEnd(event.target.value);
                           setPeriodError("");
                         }}
+                        onFocus={() => setActiveDateField("end")}
                         required
                       />
                     </div>
@@ -856,7 +1031,11 @@ export default function Sensors() {
                       >
                         Annuleren
                       </button>
-                      <button type="submit" className="btn btn-green">
+                      <button
+                        type="submit"
+                        className="btn btn-green"
+                        disabled={availableDaysLoading || Boolean(availableDaysError)}
+                      >
                         Toepassen
                       </button>
                     </div>

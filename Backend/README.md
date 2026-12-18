@@ -83,6 +83,8 @@ Alle routes hieronder gebruiken http://localhost:5000 als basisadres.
 | GET | /api/devices/{deviceId}/telemetry?limit=100 | Historische metingen ophalen |
 | GET | /api/metingen/actueel | Laatste opgeslagen metingen van alle devices ophalen |
 | GET | /api/metingen/catalogus | Gedeelde zones en meetpunten uit de database ophalen |
+| GET | /api/metingen/{deviceId}/beschikbare-dagen?metric=temperature | Dagen met opgeslagen metingen voor een meetwaarde ophalen |
+| GET | /api/metingen/{deviceId}/historie?startUtc=...&endUtc=... | Opgeslagen historie binnen maximaal zes maanden ophalen |
 | GET | /api/metingen/configuratie | Actuele GET /devices-catalogus ophalen en combineren met sensorposities en zonekoppelingen |
 | PUT | /api/metingen/zones/{zoneName} | Kas, gewas, plattegrond en grenswaarden centraal opslaan |
 | PUT | /api/metingen/devices/{deviceId}/zone | Meetpunt aan zone, meettype en kaartpositie koppelen; lege `zoneName` maakt de koppeling ongedaan |
@@ -156,9 +158,9 @@ GET http://localhost:5000/api/devices/urban-sense-rijswijk-01/telemetry?limit=10
 - Toegestane waarden: 1 tot en met 500.
 - Een ongeldige waarde geeft HTTP 400.
 
-De backend geeft de succesvolle JSON van Urban Sense ongewijzigd door. De device-lijstvorm staat hierboven; de precieze responsestructuur van `/telemetry` is niet vastgelegd en is niet nodig voor deze user story.
+De succesvolle `/telemetry`-response bevat `deviceId`, `deviceName` en een `measurements`-array. Elk meetpunt bevat `timestamp` (UTC), `temperature`, `humidity` en `pressure`. Bij backendstart haalt de poller via de backend-proxy maximaal 500 telemetry-metingen op voor devices waarvan de opgeslagen historie een gat heeft. De database voorkomt dubbele metingen op basis van device en timestamp. De handleiding specificeert geen paginering, datumbereikfilters of bewaartermijn; hierdoor kan een groter gat dan de teruggestuurde 500 metingen niet volledig worden hersteld.
 
-De backendpoller gebruikt de bevestigde `/devices`-vorm en `/latest`. De frontend hoort voor de actuele sensordata de database-route `/api/metingen/actueel` te gebruiken, niet de externe proxy-routes.
+De frontend haalt actuele sensordata op via `/api/metingen/actueel`. Historische datadagen en grafiekmetingen komen uit de database; telemetry is alleen de aanvulling door de backendpoller.
 
 ### Actuele metingen uit de database
 
@@ -250,7 +252,7 @@ De timeout voor Urban Sense is 15 seconden. Als Urban Sense bij HTTP 429 een Ret
 
 Urban Sense staat 60 requests per 60 seconden per groep toe. Alle groepsleden en dashboardgebruikers delen deze limiet.
 
-De backend haalt automatisch elke 60 seconden de laatste meting op voor ieder device. De device-lijst wordt elke 5 minuten bijgewerkt. Dit gebruikt `/latest`, niet `/telemetry`. De metingen worden in de database opgeslagen; de applicatie kan ze daaruit lezen zonder per gebruiker opnieuw Urban Sense aan te vragen.
+De backend haalt automatisch elke 60 seconden de laatste meting op voor ieder device. De device-lijst wordt elke 5 minuten bijgewerkt. Bij een nieuwe backendstart vult de poller de database waar nodig aan met maximaal 500 metingen van `/telemetry` per device; recente historie wordt overgeslagen en bestaande timestamps worden niet dubbel opgeslagen.
 
 Alle uitgaande Urban Sense-aanvragen vanuit één backendproces delen een limiet van standaard 45 requests per minuut. Dit houdt 15 requests per minuut vrij ten opzichte van de groepslimiet. Pas de waarden aan via `UrbanSensePolling` in `appsettings.json`:
 
@@ -266,9 +268,9 @@ Een HTTP 429 pauzeert de achtergrondophaler volgens `Retry-After`; ontbreekt die
 
 - Program.cs registreert de services, CORS en routes.
 - De named HttpClient UrbanSense bevat de base URL, subscription header en timeout.
-- UrbanSensePollingService ververst de device-lijst en slaat de laatste metingen op.
+- UrbanSensePollingService ververst de device-lijst, vult ontbrekende historie waar mogelijk aan en slaat actuele metingen op.
 - UrbanSenseRequestLimiter begrenst alle uitgaande aanvragen binnen één backendproces.
-- De Urban Sense-routes proxyen API-responses; `/api/metingen/{deviceId}` leest opgeslagen metingen uit de database.
+- De Urban Sense-routes proxyen API-responses; `/api/metingen/{deviceId}` en de historie-endpoints lezen opgeslagen metingen uit de database.
 - `VoerVerzoekUitAsync` handelt fouten van de proxy-routes af.
 - Succesvolle JSON wordt ongewijzigd doorgestuurd.
 

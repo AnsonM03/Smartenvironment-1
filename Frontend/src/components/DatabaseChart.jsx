@@ -16,7 +16,7 @@ const timeLabel = value =>
     });
 
 export default function DatabaseChart({ rows, metric, limits }) {
-    const [selected, setSelected] = useState(null);
+    const [selectedTimestamp, setSelectedTimestamp] = useState(null);
 
     const spec = TYPES[metric];
 
@@ -29,17 +29,29 @@ export default function DatabaseChart({ rows, metric, limits }) {
     const validRows = ordered.filter(row => isNumber(row[metric]));
 
     // Opeenvolgende metingen met dezelfde weergegeven waarde samenvoegen.
-    const valid = validRows.filter((row, index, array) => {
-        const next = array[index + 1];
+    const valid = validRows.reduce((groups, row) => {
+        const previous = groups.at(-1);
+        const sameDisplayedValue = previous
+            && fmt(previous[metric], spec.decimals) === fmt(row[metric], spec.decimals);
 
-        if (!next) return true;
+        if (sameDisplayedValue) {
+            groups[groups.length - 1] = {
+                ...row,
+                count: previous.count + 1,
+                startTimestampUtc: previous.startTimestampUtc,
+                endTimestampUtc: row.timestampUtc
+            };
+        } else {
+            groups.push({
+                ...row,
+                count: 1,
+                startTimestampUtc: row.timestampUtc,
+                endTimestampUtc: row.timestampUtc
+            });
+        }
 
-        const currentValue = fmt(row[metric], spec.decimals);
-        const nextValue = fmt(next[metric], spec.decimals);
-
-        // Bewaar alleen de laatste meting uit een reeks gelijke waarden.
-        return currentValue !== nextValue;
-    });
+        return groups;
+    }, []);
 
     if (!valid.length) {
         return (
@@ -86,19 +98,19 @@ export default function DatabaseChart({ rows, metric, limits }) {
         (_, i) => min + (max - min || 1) * i / 4
     );
 
-    const activeIndex = selected
-        ? valid.findIndex(row => row === selected)
+    const activeIndex = selectedTimestamp
+        ? valid.findIndex(row => row.timestampUtc === selectedTimestamp)
         : -1;
 
     const active = activeIndex >= 0 ? valid[activeIndex] : null;
 
     // Positie van de tooltip boven het geselecteerde meetpunt.
     const tooltipX = active
-        ? Math.max(65, Math.min(x(activeIndex) - 90, 685))
+        ? Math.max(5, Math.min(x(activeIndex) - 125, 645))
         : 0;
 
     const tooltipY = active
-        ? Math.max(5, y(active[metric]) - 55)
+        ? Math.max(5, y(active[metric]) - 90)
         : 0;
 
     return (
@@ -194,16 +206,16 @@ export default function DatabaseChart({ rows, metric, limits }) {
                             strokeWidth="2"
                             tabIndex={0}
                             role="button"
-                            aria-label={`${timeLabel(row.timestampUtc)}, ${fmt(row[metric], spec.decimals)} ${spec.unit}`}
-                            onMouseEnter={() => setSelected(row)}
-                            onMouseLeave={() => setSelected(null)}
-                            onFocus={() => setSelected(row)}
-                            onBlur={() => setSelected(null)}
-                            onClick={() => setSelected(row)}
+                            aria-label={`${fmt(row[metric], spec.decimals)} ${spec.unit}, ${row.count} metingen, van ${timeLabel(row.startTimestampUtc)} tot ${timeLabel(row.endTimestampUtc)}`}
+                            onMouseEnter={() => setSelectedTimestamp(row.timestampUtc)}
+                            onMouseLeave={() => setSelectedTimestamp(null)}
+                            onFocus={() => setSelectedTimestamp(row.timestampUtc)}
+                            onBlur={() => setSelectedTimestamp(null)}
+                            onClick={() => setSelectedTimestamp(row.timestampUtc)}
                             onKeyDown={event => {
                                 if (event.key === "Enter" || event.key === " ") {
                                     event.preventDefault();
-                                    setSelected(row);
+                                    setSelectedTimestamp(row.timestampUtc);
                                 }
                             }}
                         />
@@ -218,8 +230,8 @@ export default function DatabaseChart({ rows, metric, limits }) {
                             <rect
                                 x={tooltipX}
                                 y={tooltipY}
-                                width="180"
-                                height="43"
+                                width="250"
+                                height="84"
                                 rx="7"
                                 fill="var(--surface)"
                                 stroke="var(--edge)"
@@ -227,18 +239,38 @@ export default function DatabaseChart({ rows, metric, limits }) {
                             />
 
                             <text
-                                x={tooltipX + 90}
+                                x={tooltipX + 125}
                                 y={tooltipY + 16}
                                 textAnchor="middle"
                                 fill="currentColor"
-                                fontSize="11"
+                                fontSize="10"
                             >
-                                {timeLabel(active.timestampUtc)}
+                                Van: {timeLabel(active.startTimestampUtc)}
                             </text>
 
                             <text
-                                x={tooltipX + 90}
+                                x={tooltipX + 125}
                                 y={tooltipY + 33}
+                                textAnchor="middle"
+                                fill="currentColor"
+                                fontSize="10"
+                            >
+                                Tot: {timeLabel(active.endTimestampUtc)}
+                            </text>
+
+                            <text
+                                x={tooltipX + 125}
+                                y={tooltipY + 50}
+                                textAnchor="middle"
+                                fill="currentColor"
+                                fontSize="10"
+                            >
+                                {active.count} metingen
+                            </text>
+
+                            <text
+                                x={tooltipX + 125}
+                                y={tooltipY + 70}
                                 textAnchor="middle"
                                 fill="currentColor"
                                 fontSize="12"

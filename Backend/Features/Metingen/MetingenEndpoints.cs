@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Backend.Features.UrbanSense;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Globalization;
 
 namespace Backend.Features.Metingen
 {
@@ -283,6 +284,115 @@ namespace Backend.Features.Metingen
                 return Results.Ok(result);
             });
 
+            group.MapGet("/{deviceId}/beschikbare-dagen", async (
+                string deviceId,
+                string metric,
+                SmartEnvironmentDbContext db,
+                CancellationToken cancellationToken) =>
+            {
+                if (!IsMeasurementType(metric))
+                {
+                    return Results.BadRequest(new { message = "Kies een geldige meetwaarde." });
+                }
+
+                if (!await db.Devices.AnyAsync(device => device.Id == deviceId, cancellationToken))
+                {
+                    return Results.NotFound();
+                }
+
+                var nowUtc = DateTime.UtcNow;
+                var earliestUtc = nowUtc.AddMonths(-6);
+                var query = db.Metingen
+                    .AsNoTracking()
+                    .Where(measurement =>
+                        measurement.DeviceId == deviceId
+                        && measurement.TimestampUtc >= earliestUtc
+                        && measurement.TimestampUtc <= nowUtc);
+                query = metric switch
+                {
+                    "temperature" => query.Where(measurement => measurement.Temperature.HasValue),
+                    "humidity" => query.Where(measurement => measurement.Humidity.HasValue),
+                    "pressure" => query.Where(measurement => measurement.Pressure.HasValue),
+                    _ => query
+                };
+
+                var timestamps = await query
+                    .Select(measurement => measurement.TimestampUtc)
+                    .ToListAsync(cancellationToken);
+                var timeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Amsterdam");
+                var dates = timestamps
+                    .Select(timestamp => TimeZoneInfo.ConvertTimeFromUtc(
+                        DateTime.SpecifyKind(timestamp, DateTimeKind.Utc),
+                        timeZone))
+                    .Select(timestamp => timestamp.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                    .Distinct(StringComparer.Ordinal)
+                    .OrderBy(date => date, StringComparer.Ordinal)
+                    .ToArray();
+
+                return Results.Ok(new { dates });
+            });
+
+            group.MapGet("/{deviceId}/historie", async (
+                string deviceId,
+                DateTimeOffset? startUtc,
+                DateTimeOffset? endUtc,
+                SmartEnvironmentDbContext db,
+                CancellationToken cancellationToken) =>
+            {
+                if (startUtc is null || endUtc is null)
+                {
+                    return Results.BadRequest(new { message = "Geef begin- en einddatum op." });
+                }
+
+                var nowUtc = DateTimeOffset.UtcNow;
+                var earliestUtc = nowUtc.AddMonths(-6);
+                if (endUtc <= startUtc || startUtc < earliestUtc || endUtc > nowUtc)
+                {
+                    return Results.BadRequest(new
+                    {
+                        message = "Kies een geldige periode binnen de afgelopen zes maanden."
+                    });
+                }
+
+                if (!await db.Devices.AnyAsync(device => device.Id == deviceId, cancellationToken))
+                {
+                    return Results.NotFound();
+                }
+
+                var start = startUtc.Value.UtcDateTime;
+                var end = endUtc.Value.UtcDateTime;
+                var metingen = await db.Metingen
+                    .AsNoTracking()
+                    .Where(measurement =>
+                        measurement.DeviceId == deviceId
+                        && measurement.TimestampUtc >= start
+                        && measurement.TimestampUtc <= end)
+                    .Join(
+                        db.Devices.AsNoTracking(),
+                        measurement => measurement.DeviceId,
+                        device => device.Id,
+                        (measurement, device) => new
+                        {
+                            Measurement = measurement,
+                            Device = device
+                        })
+                    .OrderBy(row => row.Measurement.TimestampUtc)
+                    .Select(row => new GetMetingDto(
+                        row.Measurement.Id,
+                        row.Measurement.DeviceId,
+                        row.Device.Name,
+                        DateTime.SpecifyKind(row.Measurement.TimestampUtc, DateTimeKind.Utc),
+                        row.Measurement.Temperature,
+                        "C",
+                        row.Measurement.Humidity,
+                        "percent",
+                        row.Measurement.Pressure,
+                        "hPa"))
+                    .ToListAsync(cancellationToken);
+
+                return Results.Ok(metingen);
+            });
+
             group.MapGet("/{deviceId}", async (
                 string deviceId,
                 SmartEnvironmentDbContext db,
@@ -395,6 +505,9 @@ namespace Backend.Features.Metingen
 
             return true;
         }
+
+        private static bool IsMeasurementType(string metric) =>
+            metric is "temperature" or "humidity" or "pressure";
     }
 }
 

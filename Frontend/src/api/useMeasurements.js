@@ -11,7 +11,7 @@ async function getJson(path, signal) {
     return response.json();
 }
 
-export default function useMeasurements() {
+export default function useMeasurements({ includeHistory = true } = {}) {
     const { data: sharedData } = useApp();
     const [catalog, setCatalog] = useState({ devices: [] });
 
@@ -58,7 +58,7 @@ export default function useMeasurements() {
     }, [revision]);
 
     useEffect(() => {
-        if (!deviceId) return;
+        if (!deviceId || !includeHistory) return;
 
         const controller = new AbortController();
 
@@ -92,7 +92,7 @@ export default function useMeasurements() {
             });
 
         return () => controller.abort();
-    }, [deviceId, revision]);
+    }, [deviceId, revision, includeHistory]);
 
     const current =
         result?.deviceId === deviceId &&
@@ -106,7 +106,7 @@ export default function useMeasurements() {
         deviceId,
         setDeviceId,
         rows: current?.rows ?? [],
-        loading: catalogLoading || Boolean(deviceId && !current),
+        loading: catalogLoading || Boolean(deviceId && includeHistory && !current),
         error: catalogError || current?.error || "",
         refresh,
     };
