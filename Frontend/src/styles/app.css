@@ -3716,13 +3716,107 @@ section[aria-labelledby="history-title"] #history-period {
 }
 
 .custom-period-modal {
-  width: min(100%, 460px);
+  width: min(100%, 680px);
   padding: 20px 22px;
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--edge);
   border-radius: 14px;
   box-shadow: var(--shadow-strong);
+}
+
+.availability-calendar {
+  margin-bottom: 16px;
+}
+
+.availability-calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.availability-calendar-header .btn {
+  min-width: 38px;
+  padding: 2px 8px;
+}
+
+.availability-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+
+.availability-calendar-weekday {
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 700;
+}
+
+.availability-calendar-day {
+  position: relative;
+  justify-self: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 50%;
+}
+
+.availability-calendar-day:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.availability-calendar-day.has-data::after,
+.availability-calendar-legend span {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: var(--good);
+  border-radius: 50%;
+  content: "";
+}
+
+.availability-calendar-day.has-data::after {
+  bottom: 3px;
+  left: calc(50% - 2.5px);
+}
+
+.availability-calendar-day.in-range:not(.selected) {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border-radius: 8px;
+}
+
+.availability-calendar-day.selected {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
+.availability-calendar-day.selected::after {
+  background: currentColor;
+}
+
+.availability-calendar-day:disabled {
+  color: var(--muted);
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.availability-calendar-legend {
+  position: relative;
+  margin: 8px 0 0;
+  padding-left: 14px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.availability-calendar-legend span {
+  top: 6px;
+  left: 2px;
 }
 
 .custom-period-header {

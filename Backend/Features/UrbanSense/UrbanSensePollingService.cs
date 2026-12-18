@@ -13,6 +13,8 @@ public sealed class UrbanSensePollingService : BackgroundService
     private readonly ILogger<UrbanSensePollingService> _logger;
     private readonly TimeSpan _pollInterval;
     private readonly TimeSpan _deviceRefreshInterval;
+    private readonly HashSet<string> _telemetryBackfillPending = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _telemetryBackfillCompleted = new(StringComparer.Ordinal);
     private DateTimeOffset _cooldownUntil = DateTimeOffset.MinValue;
     private int _nextDeviceIndex;
 
@@ -68,9 +70,11 @@ public sealed class UrbanSensePollingService : BackgroundService
                         try
                         {
                             await EnsureDevicesExistAsync(deviceIds, stoppingToken);
+                            TrackBackfillDevices(deviceIds);
                             _logger.LogInformation(
                                 "Urban Sense device list refreshed; {DeviceCount} devices found.",
                                 deviceIds.Length);
+                            await BackfillTelemetryGapsAsync(stoppingToken);
                         }
                         catch (DbUpdateException exception)
                         {
@@ -182,6 +186,96 @@ public sealed class UrbanSensePollingService : BackgroundService
         if (db.ChangeTracker.HasChanges())
         {
             await db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private void TrackBackfillDevices(IReadOnlyCollection<string> deviceIds)
+    {
+        var currentDeviceIds = deviceIds.ToHashSet(StringComparer.Ordinal);
+        _telemetryBackfillCompleted.RemoveWhere(id => !currentDeviceIds.Contains(id));
+        _telemetryBackfillPending.RemoveWhere(id => !currentDeviceIds.Contains(id));
+
+        foreach (var deviceId in deviceIds)
+        {
+            if (!_telemetryBackfillCompleted.Contains(deviceId))
+            {
+                _telemetryBackfillPending.Add(deviceId);
+            }
+        }
+    }
+
+    private async Task BackfillTelemetryGapsAsync(CancellationToken cancellationToken)
+    {
+        foreach (var deviceId in _telemetryBackfillPending.ToArray())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                await using var scope = _scopeFactory.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService<SmartEnvironmentDbContext>();
+                var latestStoredTimestamp = await db.Metingen
+                    .AsNoTracking()
+                    .Where(measurement => measurement.DeviceId == deviceId)
+                    .Select(measurement => (DateTime?)measurement.TimestampUtc)
+                    .MaxAsync(cancellationToken);
+
+                var backfillThreshold = DateTime.UtcNow
+                    .Subtract(TimeSpan.FromTicks(_pollInterval.Ticks * 2));
+                if (latestStoredTimestamp >= backfillThreshold)
+                {
+                    _telemetryBackfillPending.Remove(deviceId);
+                    _telemetryBackfillCompleted.Add(deviceId);
+                    continue;
+                }
+
+                var importer = scope.ServiceProvider.GetRequiredService<IUrbanTelemetryImportService>();
+                var result = await importer.ImportAsync(deviceId, 500, cancellationToken);
+                if (result.Succeeded)
+                {
+                    _logger.LogInformation(
+                        "Imported {AddedCount} historical measurements for device {DeviceId}; {SkippedCount} duplicates skipped.",
+                        result.Added,
+                        deviceId,
+                        result.Skipped);
+                    _telemetryBackfillPending.Remove(deviceId);
+                    _telemetryBackfillCompleted.Add(deviceId);
+                    continue;
+                }
+
+                _logger.LogWarning(
+                    "Telemetry backfill for device {DeviceId} failed with HTTP {StatusCode}: {Error}",
+                    deviceId,
+                    result.StatusCode,
+                    result.Error);
+
+                if (result.StatusCode == StatusCodes.Status429TooManyRequests)
+                {
+                    PauseUntilRetryAfter(result.RetryAfter);
+                    return;
+                }
+            }
+            catch (HttpRequestException exception)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Could not retrieve telemetry history for device {DeviceId}.",
+                    deviceId);
+            }
+            catch (DbUpdateException exception)
+            {
+                _logger.LogError(
+                    exception,
+                    "Could not store telemetry history for device {DeviceId}.",
+                    deviceId);
+            }
+            catch (DbException exception)
+            {
+                _logger.LogError(
+                    exception,
+                    "Could not read or write telemetry history for device {DeviceId}.",
+                    deviceId);
+            }
         }
     }
 
@@ -300,6 +394,14 @@ public sealed class UrbanSensePollingService : BackgroundService
             ?? now.Add(retryAfter?.Delta ?? _pollInterval);
 
         _cooldownUntil = retryAt > now ? retryAt : now.Add(_pollInterval);
+    }
+
+    private void PauseUntilRetryAfter(TimeSpan? retryAfter)
+    {
+        var delay = retryAfter is { } requestedDelay && requestedDelay > TimeSpan.Zero
+            ? requestedDelay
+            : _pollInterval;
+        _cooldownUntil = DateTimeOffset.UtcNow.Add(delay);
     }
 
     private sealed record DeviceCatalog(int Count, DeviceSummary[]? Devices);

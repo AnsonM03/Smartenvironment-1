@@ -18,6 +18,13 @@ public sealed class UrbanSensePollingTests
         factory.UrbanServices.DevicesHandler = _ => Task.FromResult(
             TestAppFactory.MockUrbanServices.JsonResponse(
                 """{"count":1,"devices":[{"deviceId":"poll-sensor"}]}"""));
+        var historicalTimestamp = timestamp.AddMinutes(-10);
+        factory.UrbanServices.TelemetryHandler = (deviceId, limit, _) =>
+        {
+            Assert.Equal(500, limit);
+            return Task.FromResult(TestAppFactory.MockUrbanServices.JsonResponse(
+                $$"""{"deviceId":"{{deviceId}}","deviceName":"Polled Sensor","measurements":[{"timestamp":"{{historicalTimestamp:O}}","temperature":21.5,"humidity":66,"pressure":1010}]}"""));
+        };
         factory.UrbanServices.LatestHandler = (deviceId, _) => Task.FromResult(
             TestAppFactory.MockUrbanServices.JsonResponse(
                 $$"""{"deviceId":"{{deviceId}}","deviceName":"Polled Sensor","timestamp":"{{timestamp:O}}","temperature":23.25,"humidity":68,"pressure":1012}"""));
@@ -29,7 +36,7 @@ public sealed class UrbanSensePollingTests
         await poller.StartAsync(CancellationToken.None);
         try
         {
-            await WaitForMeasurementAsync(factory, "poll-sensor", TimeSpan.FromSeconds(5));
+            await WaitForMeasurementCountAsync(factory, "poll-sensor", 2, TimeSpan.FromSeconds(5));
         }
         finally
         {
@@ -40,17 +47,23 @@ public sealed class UrbanSensePollingTests
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SmartEnvironmentDbContext>();
         var savedDevice = await db.Devices.SingleAsync(device => device.Id == "poll-sensor");
-        var savedMeasurement = await db.Metingen.SingleAsync(measurement => measurement.DeviceId == "poll-sensor");
+        var savedMeasurements = await db.Metingen
+            .Where(measurement => measurement.DeviceId == "poll-sensor")
+            .OrderBy(measurement => measurement.TimestampUtc)
+            .ToListAsync();
         Assert.Equal("Polled Sensor", savedDevice.Name);
-        Assert.Equal(23.25, savedMeasurement.Temperature);
+        Assert.Equal(2, savedMeasurements.Count);
+        Assert.Equal(21.5, savedMeasurements[0].Temperature);
+        Assert.Equal(23.25, savedMeasurements[1].Temperature);
         Assert.Contains("devices", factory.UrbanServices.Requests);
+        Assert.Contains("telemetry:poll-sensor:500", factory.UrbanServices.Requests);
         Assert.Contains("latest:poll-sensor", factory.UrbanServices.Requests);
-        Assert.DoesNotContain(factory.UrbanServices.Requests, request => request.StartsWith("telemetry:", StringComparison.Ordinal));
     }
 
-    private static async Task WaitForMeasurementAsync(
+    private static async Task WaitForMeasurementCountAsync(
         TestAppFactory factory,
         string deviceId,
+        int expectedCount,
         TimeSpan timeout)
     {
         var timer = Stopwatch.StartNew();
@@ -58,7 +71,7 @@ public sealed class UrbanSensePollingTests
         {
             await using var scope = factory.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<SmartEnvironmentDbContext>();
-            if (await db.Metingen.AnyAsync(measurement => measurement.DeviceId == deviceId))
+            if (await db.Metingen.CountAsync(measurement => measurement.DeviceId == deviceId) >= expectedCount)
             {
                 return;
             }
